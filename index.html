@@ -405,18 +405,37 @@
       .presence-chip.online { color: var(--ink); border-color: var(--owner, var(--line)); box-shadow: inset 0 0 0 1px var(--owner, transparent); }
       .presence-chip.online .dot { opacity: 1; }
       .room-note { color: var(--muted); font-size: .86rem; line-height: 1.5; flex: 1 1 260px; }
+      /* Subtotal em três linhas: total = não registrado + já registrado.
+         Tocou o alarme, o valor migra sozinho para "já registrado" e o
+         total não muda — remover o cartão depois também não muda nada. */
       .subtotal {
-        display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px;
-        background: linear-gradient(180deg, rgba(232,179,75,.22), rgba(232,179,75,.1));
+        flex: 1 1 270px; max-width: 360px;
+        background: linear-gradient(180deg, rgba(232,179,75,.2), rgba(232,179,75,.08));
         border: 1.5px solid var(--gold); color: var(--ink);
-        border-radius: 999px; padding: 6px 16px;
+        border-radius: 16px; padding: 11px 16px 9px;
         font-size: .92rem; font-weight: 700;
       }
-      .subtotal b {
-        font-family: "IBM Plex Mono", monospace; font-size: 1.12rem;
-        color: #ffd97a; font-variant-numeric: tabular-nums;
+      .subtotal-row {
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 14px; padding: 2px 0;
       }
-      .subtotal .subtotal-detail { font-size: .8rem; font-weight: 600; color: var(--muted); }
+      .subtotal-row .st-label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+      .subtotal-row .st-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; align-self: center; }
+      .subtotal-row .st-count { font-size: .78rem; font-weight: 600; color: var(--muted); }
+      .subtotal-row b {
+        font-family: "IBM Plex Mono", monospace; font-size: 1.04rem;
+        color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .subtotal-row.st-total { border-bottom: 1px solid rgba(232,179,75,.45); padding-bottom: 6px; margin-bottom: 5px; }
+      .subtotal-row.st-total .st-label { color: var(--ink); font-weight: 800; }
+      .subtotal-row.st-total b { font-size: 1.28rem; color: #ffd97a; }
+      .subtotal-row.st-pending .st-dot { background: var(--amber); }
+      .subtotal-row.st-registered .st-dot { background: var(--ok); }
+      .subtotal-row.st-registered b { color: var(--ok); }
+      .subtotal .subtotal-detail {
+        display: block; margin-top: 6px;
+        font-size: .78rem; font-weight: 600; color: var(--muted); line-height: 1.45;
+      }
 
 
       /* ---------- tipo do alarme (MLR / Early / late) ---------- */
@@ -648,7 +667,12 @@
         <div class="room-bar" aria-live="polite">
           <span class="room-status" id="roomStatus">Sala compartilhada: <b>conectando…</b></span>
           <span class="presence" id="presence"></span>
-          <span class="subtotal" id="subtotal" title="Soma dos buy-ins dos torneios da sua lista. Torneio Plus conta o dobro (buy-in + addon). MLR e Early do mesmo torneio contam uma vez só.">Subtotal dos buy-ins: <b>R$ 0</b></span>
+          <div class="subtotal" id="subtotal" title="Buy-ins da sua lista: Plus conta o dobro (buy-in + addon); MLR e Early do mesmo torneio contam uma vez só. Quando o alarme toca, o valor passa de não registrado para já registrado e o total se mantém — remover depois não muda nada. Remover antes de tocar tira o torneio da conta.">
+            <div class="subtotal-row st-total"><span class="st-label">Total</span><b>R$ 0</b></div>
+            <div class="subtotal-row st-pending"><span class="st-label"><span class="st-dot"></span>Não registrado</span><b>R$ 0</b></div>
+            <div class="subtotal-row st-registered"><span class="st-label"><span class="st-dot"></span>Já registrado</span><b>R$ 0</b></div>
+            <span class="subtotal-detail">Tocou o alarme → passa para já registrado, total mantido. Remover depois não muda; remover antes tira da conta. Plus conta 2x.</span>
+          </div>
           <span class="room-note">Adicionar vale para todos; remover e adiar, só para você. Mantenha a aba aberta — se os 3 fecharem, a lista some.</span>
         </div>
         <div class="toolbar">
@@ -846,6 +870,11 @@
         // O registro continua na sala para os outros dois; se o mesmo torneio
         // for adicionado de novo (novo cartão), ele volta a aparecer.
         var localRemovedIds = {}; // alarmId -> true (só para o usuário atual)
+        // Foto do momento da remoção: true se o alarme já tinha tocado
+        // (valor fica em "já registrado" e o total não cai), false se
+        // removeu antes de tocar (desistiu: sai da conta e não volta
+        // quando o horário do alarme passar).
+        var localRemovedRegistered = {}; // alarmId -> bool
         var seenMsgs = {};
         var seenOrder = [];
         var mqttClients = [];
@@ -1566,6 +1595,10 @@
           }
           else if (alarm.triggerAt && now >= alarm.triggerAt) alarm.status = "ringing";
           else alarm.status = "active";
+          // Tocou: marca a hora. É isso que move o valor do torneio de
+          // "não registrado" para "já registrado" no subtotal — e fica
+          // marcado mesmo se adiar, marcar feito ou remover o cartão.
+          if (alarm.status === "ringing" && !alarm.rangAt) alarm.rangAt = now;
           return alarm.status;
         }
         function setTimes(alarm, remainingSec, capturedAt) {
@@ -1577,6 +1610,9 @@
           alarm.localDone = false;
           alarm.sharedStatus = "ready";
           refreshStatus(alarm);
+          // Horário corrigido para o futuro: ainda não tocou de verdade,
+          // então o valor volta para "não registrado".
+          if (alarm.status === "active") alarm.rangAt = null;
           if (alarm.status === "ringing" && !wasRinging && !isLocallyRemoved(alarm)) {
             alarm.rangAt = Date.now();
             notify(alarm);
@@ -1857,7 +1893,7 @@
             if (hiddenCount) parts.push(hiddenCount + (hiddenCount === 1 ? " removido só para você" : " removidos só para você"));
             listMetaEl.textContent = parts.join(" · ");
           }
-          updateSubtotal(list);
+          updateSubtotal();
           var badge = document.getElementById("alarmsBadge");
           if (badge) {
             badge.textContent = list.length;
@@ -1867,10 +1903,18 @@
           tick(true);
         }
 
-        // Subtotal dos buy-ins da lista visível: torneio Plus conta o
-        // dobro (buy-in + addon), os demais o buy-in simples. MLR e Early
-        // do mesmo torneio (mesmo gradeKey) contam uma vez só — é uma
-        // entrada só. Expirado sai da conta; removido só para você também.
+        // Subtotal dos buy-ins em três linhas:
+        //   Total          = não registrado + já registrado
+        //   Não registrado = torneio na sua lista, alarme ainda não tocou
+        //   Já registrado  = alarme já tocou (independente de o cartão
+        //                    continuar na lista ou ter sido removido)
+        // Assim que o alarme toca, o valor migra de uma linha para a
+        // outra e o total se mantém; remover depois não muda nada.
+        // Remover ANTES de tocar é desistir: aí sim sai do total (e não
+        // volta quando o horário passar — vale a foto da remoção).
+        // Plus conta o dobro (buy-in + addon), os demais o buy-in
+        // simples. MLR e Early do mesmo torneio (mesmo gradeKey) contam
+        // uma vez só: o Early tocando já move o torneio inteiro.
         function buyInValue(a) {
           if (a.buyIn) {
             var v = parseFloat(String(a.buyIn).replace(/\./g, "").replace(",", "."));
@@ -1889,31 +1933,104 @@
             maximumFractionDigits: 2
           });
         }
-        function updateSubtotal(list) {
+        // O alarme deste cartão já tocou? "Já entrei" também conta como
+        // registrado. O horário ter passado só conta se o torneio já
+        // estava na lista antes dele (print colado depois do fechamento
+        // nunca esteve aguardando registro).
+        function alarmHasRang(a) {
+          if (!a) return false;
+          if (a.localDone || a.rangAt) return true;
+          if (a.status === "ringing" || a.status === "done") return true;
+          return !!(a.triggerAt && Date.now() >= a.triggerAt &&
+                    a.capturedAt && a.capturedAt < a.triggerAt);
+        }
+        // Para o subtotal: cartão removido vale pela foto da remoção
+        // (removeu depois de tocar = já registrado para sempre; removeu
+        // antes = fora da conta). Cartão na lista vale pelo estado atual.
+        function alarmCountedRegistered(a) {
+          if (isLocallyRemoved(a)) return !!localRemovedRegistered[a.id];
+          return alarmHasRang(a);
+        }
+        // Agrupa os alarmes por torneio (MLR + Early = um torneio só) e
+        // diz em que linha cada um cai: "registered", "pending" ou null
+        // (fora da conta: removido antes de tocar, expirado sem tocar,
+        // ainda lendo o print).
+        function tournamentGroups() {
+          var byKey = {}, order = [];
+          alarms.forEach(function (a) {
+            var key = a.gradeKey || a.id;
+            if (!byKey[key]) { byKey[key] = []; order.push(key); }
+            byKey[key].push(a);
+          });
+          return order.map(function (key) {
+            var group = byKey[key];
+            var registered = group.some(alarmCountedRegistered);
+            var pending = group.some(function (a) {
+              return !isLocallyRemoved(a) &&
+                     a.status !== "expired" && a.status !== "reading";
+            });
+            var state = registered ? "registered" : pending ? "pending" : null;
+            var value = null, name = "";
+            group.forEach(function (a) {
+              if (value == null) {
+                var v = buyInValue(a);
+                if (v != null) { value = v; name = a.name; }
+              }
+            });
+            var cost = value == null ? null
+              : value * (/\bplus\b/.test(normalizeText(name)) ? 2 : 1);
+            return { key: key, alarms: group, state: state, cost: cost,
+                     addon: cost != null && value != null ? cost - value : 0 };
+          });
+        }
+        function groupOf(a) {
+          if (!a) return null;
+          var key = a.gradeKey || a.id;
+          return tournamentGroups().filter(function (g) { return g.key === key; })[0] || null;
+        }
+        // Sufixo do aviso de remoção, comparando a linha do torneio no
+        // subtotal antes e depois de remover.
+        function removalSubtotalNote(before, after) {
+          if (!before || before.cost == null || !before.state) return "";
+          if (after && after.state === "registered") {
+            return " O alarme já tinha tocado: o valor fica em já registrado e o total não muda.";
+          }
+          if (after && after.state === "pending") {
+            return " O outro alarme dele continua em não registrado.";
+          }
+          return " Como o alarme ainda não tinha tocado, ele saiu do total.";
+        }
+        function updateSubtotal() {
           var el = document.getElementById("subtotal");
           if (!el) return;
-          var seenGrade = {}, base = 0, addons = 0, count = 0;
-          (list || visibleAlarms()).forEach(function (a) {
-            if (a.status === "expired" || a.status === "reading") return;
-            if (a.gradeKey) {
-              if (seenGrade[a.gradeKey]) return;
-              seenGrade[a.gradeKey] = true;
-            }
-            var v = buyInValue(a);
-            if (v == null) return;
-            count += 1;
-            base += v;
-            if (/\bplus\b/.test(normalizeText(a.name))) addons += v;
+          var sums = { pending: 0, registered: 0 };
+          var counts = { pending: 0, registered: 0 };
+          var addons = 0;
+          tournamentGroups().forEach(function (g) {
+            if (!g.state || g.cost == null) return;
+            sums[g.state] += g.cost;
+            counts[g.state] += 1;
+            addons += g.addon;
           });
-          var total = base + addons;
-          var detail = "";
-          if (count) {
-            detail = ' <span class="subtotal-detail">(' + count +
-              (count === 1 ? " torneio" : " torneios") +
-              (addons ? " · buy-ins " + fmtMoney(base) + " + addons Plus " + fmtMoney(addons) : "") +
-              ")</span>";
+          var total = sums.pending + sums.registered;
+          function countLabel(n) {
+            return n ? ' <span class="st-count">(' + n +
+              (n === 1 ? " torneio" : " torneios") + ")</span>" : "";
           }
-          el.innerHTML = "Subtotal dos buy-ins: <b>" + fmtMoney(total) + "</b>" + detail;
+          el.innerHTML =
+            '<div class="subtotal-row st-total"><span class="st-label">Total' +
+              countLabel(counts.pending + counts.registered) +
+              "</span><b>" + fmtMoney(total) + "</b></div>" +
+            '<div class="subtotal-row st-pending"><span class="st-label">' +
+              '<span class="st-dot"></span>Não registrado' + countLabel(counts.pending) +
+              "</span><b>" + fmtMoney(sums.pending) + "</b></div>" +
+            '<div class="subtotal-row st-registered"><span class="st-label">' +
+              '<span class="st-dot"></span>Já registrado' + countLabel(counts.registered) +
+              "</span><b>" + fmtMoney(sums.registered) + "</b></div>" +
+            '<span class="subtotal-detail">Tocou o alarme → passa para já registrado, ' +
+              "total mantido. Remover depois não muda; remover antes tira da conta. " +
+              "Plus conta 2x" + (addons ? " (addons Plus: " + fmtMoney(addons) + ")" : "") +
+              ".</span>";
         }
         function findAlarm(id) {
           for (var i = 0; i < alarms.length; i++) if (String(alarms[i].id) === String(id)) return alarms[i];
@@ -1948,18 +2065,23 @@
           } else if ((id = idOf("data-remove"))) {
             // Remoção individual: sai só da lista de quem clicou (e de outra
             // aba do mesmo usuário). Para os outros dois, continua igual.
-            var rm = findAlarm(id);
-            localRemovedIds[id] = true;
-            if (rm) { rm.localRemoved = true; rm.editing = false; }
-            broadcast({ type: "remove-local", id: id, by: currentUser ? currentUser.id : null });
+            // No subtotal: se o alarme já tocou, o valor fica em
+            // "já registrado" e o total não cai; se ainda não tocou,
+            // remover é desistir e o valor sai da conta.
+            var rmBefore = groupOf(findAlarm(id));
+            var rm = markRemovedForMe(id);
+            broadcast({ type: "remove-local", id: id,
+                        registered: !!localRemovedRegistered[id],
+                        by: currentUser ? currentUser.id : null });
             render(); syncRinging();
             toast((rm ? rm.name + " removido" : "Alarme removido") +
-                  " só para você — continua na lista dos outros.");
+                  " só para você — continua na lista dos outros." +
+                  removalSubtotalNote(rmBefore, groupOf(rm)));
           } else if ((id = idOf("data-done"))) {
             var d = findAlarm(id);
             if (d) { d.localDone = true; d.status = "done"; }
             render(); syncRinging();
-            toast("Marcado como feito só para você — para os outros ele continua.");
+            toast("Marcado como feito só para você — valor em já registrado, total mantido. Para os outros ele continua.");
           } else if ((id = idOf("data-snooze"))) {
             snoozeAlarm(findAlarm(id), +t.getAttribute("data-min"));
           } else if ((id = idOf("data-edit"))) {
@@ -2071,6 +2193,7 @@
               e.triggerAt = e.closeAt - warnMsFor(e);
               e.snoozeCount = 0;
               refreshStatus(e);
+              if (e.status === "active") e.rangAt = null;
             }
             e.editing = false;
             touchAlarm(e); publishUpsert(e);
@@ -2761,7 +2884,7 @@
           var a = ringingId != null ? findAlarm(ringingId) : null;
           if (a) {
             a.localDone = true; a.status = "done"; render(); syncRinging();
-            toast("Marcado como feito só para você — para os outros ele continua.");
+            toast("Marcado como feito só para você — valor em já registrado, total mantido. Para os outros ele continua.");
           }
         });
         Array.prototype.forEach.call(document.querySelectorAll("[data-next-snooze]"), function (btn) {
@@ -2938,17 +3061,22 @@
           var existing = findGradeAlarm(t, kind);
           var label = ALARM_KINDS[kind].label;
           if (existing && !isLocallyRemoved(existing)) {
-            // Desmarcar é individual: sai só da sua lista, continua p/ os outros
+            // Desmarcar é individual: sai só da sua lista, continua p/ os outros.
+            // Subtotal: já tocou = fica em já registrado; não tocou = sai.
+            var tgBefore = groupOf(existing);
             markRemovedForMe(existing.id);
             broadcast({ type: "remove-local", id: existing.id,
+                        registered: !!localRemovedRegistered[existing.id],
                         by: currentUser ? currentUser.id : null });
             render(); syncRinging();
-            toast(label + " de " + existing.name + " desmarcado só para você — continua para os outros.");
+            toast(label + " de " + existing.name + " desmarcado só para você — continua para os outros." +
+              removalSubtotalNote(tgBefore, groupOf(existing)));
             return;
           }
           if (existing) {
             // Já existia na sala e você tinha removido só para si: volta
             delete localRemovedIds[existing.id];
+            delete localRemovedRegistered[existing.id];
             existing.localRemoved = false;
             broadcast({ type: "restore-local", id: existing.id,
                         by: currentUser ? currentUser.id : null });
@@ -3221,7 +3349,10 @@
             // marcada com o dono e só é aplicada por outra aba dele.
             alarms: alarms.map(serializeAlarm),
             removedFor: currentUser ? currentUser.id : null,
-            localRemovedIds: Object.keys(localRemovedIds)
+            localRemovedIds: Object.keys(localRemovedIds),
+            // Foto de cada remoção (já tinha tocado ou não), para outra
+            // aba do mesmo usuário montar o mesmo subtotal.
+            localRemovedRegistered: localRemovedRegistered
           });
         }
 
@@ -3317,6 +3448,7 @@
             existing.triggerAt = existing.closeAt ? existing.closeAt - warnMsFor(existing) : null;
             existing.snoozeCount = 0;
             existing.localDone = false;
+            existing.rangAt = null;
           }
           refreshStatus(existing);
           // Editar um torneio que você removeu só para si não o traz de
@@ -3335,10 +3467,18 @@
 
         // Marca um cartão como removido só para o usuário atual. O registro
         // continua guardado para a sala (os outros seguem vendo e recebendo
-        // o alarme); aqui ele some da lista e não toca.
-        function markRemovedForMe(id) {
+        // o alarme); aqui ele some da lista e não toca. Guarda também a
+        // foto do subtotal: já tinha tocado (fica em já registrado, total
+        // mantido) ou não (saiu da conta). Quem remove em outra aba manda
+        // a foto junto (registeredOverride).
+        function markRemovedForMe(id, registeredOverride) {
           if (typeof id !== "string" || !SAFE_ID.test(id)) return null;
           var existing = findAlarm(id);
+          if (!localRemovedIds[id] || typeof registeredOverride === "boolean") {
+            localRemovedRegistered[id] = typeof registeredOverride === "boolean"
+              ? registeredOverride
+              : alarmHasRang(existing);
+          }
           localRemovedIds[id] = true;
           if (existing) { existing.localRemoved = true; existing.editing = false; }
           return existing;
@@ -3350,9 +3490,12 @@
           if (!currentUser || msg.by !== currentUser.id || msg.user !== currentUser.id) return false;
           var existing = findAlarm(msg.id);
           var wasVisible = existing && !isLocallyRemoved(existing);
-          markRemovedForMe(msg.id);
+          var rmBefore = wasVisible ? groupOf(existing) : null;
+          markRemovedForMe(msg.id,
+            typeof msg.registered === "boolean" ? msg.registered : undefined);
           if (wasVisible) {
-            toast(existing.name + " removido só para você — continua na lista dos outros.");
+            toast(existing.name + " removido só para você — continua na lista dos outros." +
+              removalSubtotalNote(rmBefore, groupOf(existing)));
           }
           return true;
         }
@@ -3388,6 +3531,7 @@
           } else if (msg.type === "restore-local") {
             if (currentUser && msg.by === currentUser.id && msg.user === currentUser.id) {
               delete localRemovedIds[msg.id];
+              delete localRemovedRegistered[msg.id];
               var restored = findAlarm(msg.id);
               if (restored) { restored.localRemoved = false; refreshStatus(restored); }
               render(); syncRinging();
@@ -3398,7 +3542,13 @@
             // Removidos só para o remetente: só outra aba dele herda isso.
             if (currentUser && msg.removedFor === currentUser.id &&
                 Array.isArray(msg.localRemovedIds)) {
-              msg.localRemovedIds.slice(0, 200).forEach(markRemovedForMe);
+              var regMap = (msg.localRemovedRegistered &&
+                            typeof msg.localRemovedRegistered === "object")
+                ? msg.localRemovedRegistered : {};
+              msg.localRemovedIds.slice(0, 200).forEach(function (rid) {
+                markRemovedForMe(rid,
+                  typeof regMap[rid] === "boolean" ? regMap[rid] : undefined);
+              });
             }
             (msg.alarms || []).forEach(function (rec) {
               if (applyRemoteAlarm(rec, null, true) === "new") news += 1;
