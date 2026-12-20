@@ -1,0 +1,1700 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Alarme de Late Register</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e9efe7;
+        --bg-2: #dde7da;
+        --panel: #f7faf5;
+        --panel-2: #eef4ea;
+        --ink: #15241a;
+        --muted: #5a6d5e;
+        --line: #c3d2bf;
+        --felt: #14532d;
+        --felt-ink: #eaf5ec;
+        --amber: #b96f06;
+        --amber-bg: #fdf0d8;
+        --red: #b42318;
+        --red-bg: #fdecea;
+        --ok: #177245;
+        --u-felipe: #15803d;
+        --u-rafa: #2563eb;
+        --u-tiago: #9333ea;
+        --shadow: 0 18px 40px rgba(21, 52, 32, .14);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a130e;
+          --bg-2: #0e1c13;
+          --panel: #12211a;
+          --panel-2: #182a20;
+          --ink: #e8f2e9;
+          --muted: #9db3a2;
+          --line: #2a4232;
+          --felt: #0f3d22;
+          --felt-ink: #eaf5ec;
+          --amber: #f2b04a;
+          --amber-bg: #33250f;
+          --red: #ff8a7a;
+          --red-bg: #3a1712;
+          --ok: #5fd598;
+          --shadow: 0 18px 40px rgba(0, 0, 0, .45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background:
+          radial-gradient(1100px 520px at 85% -10%, var(--bg-2), transparent 65%),
+          var(--bg);
+        color: var(--ink);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input, select, summary { font: inherit; }
+      button { cursor: pointer; }
+      button, input { min-height: 2.5rem; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; }
+
+      /* ---------- topo ---------- */
+      .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 22px; align-items: stretch; }
+      h1 {
+        margin: 0 0 10px;
+        font-size: clamp(1.9rem, 4.6vw, 3.1rem);
+        line-height: 1.04;
+        letter-spacing: -.02em;
+        font-weight: 800;
+      }
+      h1 .hl { color: var(--amber); }
+      .lede { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; max-width: 34rem; }
+      .lede strong { color: var(--ink); }
+      .keep-open {
+        margin-top: 16px; display: inline-flex; align-items: center; gap: 8px;
+        background: var(--amber-bg); color: var(--amber);
+        border: 1px solid var(--amber); border-radius: 18px; max-width: 100%;
+        padding: 7px 14px; font-size: .88rem; font-weight: 700;
+      }
+      .next-card {
+        background: linear-gradient(150deg, var(--felt), #0a2e1a);
+        color: var(--felt-ink); border-radius: var(--radius);
+        padding: 22px 24px; box-shadow: var(--shadow);
+        display: flex; flex-direction: column; justify-content: center; gap: 4px;
+        border: 1px solid rgba(255,255,255,.08);
+      }
+      .next-label { font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+      .next-name { font-size: 1.25rem; font-weight: 700; line-height: 1.25; word-break: break-word; }
+      .next-count {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: clamp(2.6rem, 6vw, 3.6rem); font-weight: 700; line-height: 1.05;
+        font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+      }
+      .next-sub { opacity: .82; font-size: .95rem; }
+      .next-card.ringing { background: linear-gradient(150deg, #7a1610, #4d0d09); animation: pulse 1s ease-in-out infinite; }
+      @keyframes pulse { 50% { filter: brightness(1.35); } }
+      @media (prefers-reduced-motion: reduce) { .next-card.ringing, .card.ringing { animation: none; } }
+
+      /* ---------- controles ---------- */
+      .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 4px; align-items: center; }
+      .btn {
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        border-radius: 999px; padding: 9px 18px; font-weight: 700; font-size: .92rem;
+        display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+      }
+      .btn:hover { border-color: var(--amber); }
+      .btn.primary { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+      .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+      .btn.small { padding: 6px 14px; min-height: 40px; font-size: .86rem; }
+      .btn:disabled { opacity: .55; cursor: default; }
+      .pill { font-size: .85rem; color: var(--muted); font-weight: 600; }
+      .pill b { color: var(--ok); }
+
+      /* ---------- layout principal ---------- */
+      .grid { display: grid; grid-template-columns: 400px 1fr; gap: 22px; margin-top: 20px; align-items: start; }
+      .panel {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+      }
+      .panel h2 { margin: 0 0 6px; font-size: 1.12rem; letter-spacing: -.01em; }
+      .panel .hint { margin: 0 0 16px; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+
+      .dropzone {
+        border: 2.5px dashed var(--line); border-radius: 14px;
+        padding: 34px 18px; text-align: center; background: var(--panel-2);
+        transition: border-color .15s, background .15s; cursor: pointer; display: block;
+      }
+      .dropzone:hover, .dropzone:focus-visible { border-color: var(--amber); outline: none; }
+      .dropzone .big { font-size: 1.18rem; font-weight: 800; margin-bottom: 6px; }
+      .dropzone .small { color: var(--muted); font-size: .92rem; line-height: 1.5; }
+      kbd {
+        font-family: "IBM Plex Mono", monospace; font-size: .85em; font-weight: 700;
+        background: var(--panel); border: 1px solid var(--line); border-bottom-width: 3px;
+        border-radius: 6px; padding: 1px 7px; white-space: nowrap;
+      }
+      body.dragging .dropzone { border-color: var(--amber); background: var(--amber-bg); }
+      .drag-overlay {
+        position: fixed; inset: 0; z-index: 50; display: none;
+        background: rgba(10, 30, 18, .72); color: #fff;
+        align-items: center; justify-content: center; text-align: center;
+        font-size: clamp(1.4rem, 4vw, 2.2rem); font-weight: 800; padding: 24px;
+        pointer-events: none;
+      }
+      body.dragging .drag-overlay { display: flex; }
+
+      .steps { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+      .steps li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); font-size: .94rem; line-height: 1.45; }
+      .steps .n {
+        flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+        background: var(--felt); color: var(--felt-ink); font-weight: 800; font-size: .85rem;
+        display: grid; place-items: center; margin-top: 1px;
+      }
+      .steps b { color: var(--ink); }
+
+      .manual { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
+      .manual h3 { margin: 0 0 4px; font-size: 1rem; }
+      .manual p { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+      .field { display: grid; gap: 5px; margin-bottom: 10px; }
+      .field label { font-size: .82rem; font-weight: 700; color: var(--muted); }
+      .field input {
+        width: 100%; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--panel-2); color: var(--ink); padding: 10px 12px;
+      }
+      .field input:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
+      .mono-input { font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
+      .form-error { color: var(--red); font-size: .88rem; font-weight: 600; min-height: 1.2em; margin: 2px 0 8px; }
+
+      /* ---------- lista de alarmes ---------- */
+      .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      .list-head h2 { margin: 0; font-size: 1.25rem; }
+      .list-meta { color: var(--muted); font-size: .9rem; font-weight: 600; }
+      .cards { display: grid; gap: 14px; margin-top: 16px; }
+      .empty {
+        border: 1.5px dashed var(--line); border-radius: var(--radius);
+        padding: 38px 22px; text-align: center; color: var(--muted); line-height: 1.6;
+      }
+      .empty .big { color: var(--ink); font-weight: 800; font-size: 1.1rem; margin-bottom: 4px; }
+
+      .card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 16px; display: grid; grid-template-columns: 104px 1fr; gap: 16px;
+        box-shadow: var(--shadow);
+      }
+      .card.ringing { border-color: var(--red); background: var(--red-bg); animation: pulse 1s ease-in-out infinite; }
+      .card.done, .card.expired { opacity: .58; }
+      .thumb {
+        width: 104px; height: 104px; object-fit: cover; border-radius: 12px;
+        border: 1px solid var(--line); cursor: zoom-in; background: var(--panel-2);
+      }
+      .thumb-placeholder {
+        width: 104px; height: 104px; border-radius: 12px; border: 1px dashed var(--line);
+        display: grid; place-items: center; font-size: 2rem; background: var(--panel-2);
+      }
+      .card-main { min-width: 0; }
+      .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .card-name { font-weight: 800; font-size: 1.08rem; line-height: 1.3; word-break: break-word; }
+      .status {
+        flex: 0 0 auto; font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+        border-radius: 999px; padding: 4px 10px; background: var(--panel-2); color: var(--muted);
+        border: 1px solid var(--line);
+      }
+      .status.active { color: var(--ok); border-color: var(--ok); }
+      .status.ringing { color: #fff; background: var(--red); border-color: var(--red); }
+      .status.needs { color: var(--amber); border-color: var(--amber); background: var(--amber-bg); }
+      .times { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; }
+      .time-box .t-label { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+      .time-box .t-value {
+        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+        font-size: 1.5rem; font-weight: 700; line-height: 1.2;
+      }
+      .time-box.alarm .t-value { color: var(--amber); }
+      .card.ringing .time-box.alarm .t-value { color: var(--red); }
+      .time-box .t-sub { font-size: .85rem; color: var(--muted); font-weight: 600; }
+      .card-note { margin-top: 8px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+      .card-note.warn { color: var(--amber); font-weight: 700; }
+      .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; font-size: .86rem; color: var(--muted); font-weight: 600; }
+      .alt-btn {
+        border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+        border-radius: 999px; padding: 5px 12px; font-weight: 700; min-height: 36px;
+        font-family: "IBM Plex Mono", monospace; font-size: .85rem;
+      }
+      .alt-btn:hover { border-color: var(--amber); }
+      .reading { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); font-weight: 600; }
+      .spinner {
+        width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto;
+        border: 3px solid var(--line); border-top-color: var(--amber);
+        animation: spin .8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .progress-track { height: 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; margin-top: 10px; }
+      .progress-bar { height: 100%; width: 0%; background: var(--amber); transition: width .3s; }
+      .needs-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+      .needs-form input {
+        border: 1px solid var(--amber); border-radius: 10px; background: var(--panel-2);
+        color: var(--ink); padding: 10px 12px; width: 170px;
+        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+      }
+      .edit-form { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+      .edit-grid { display: grid; grid-template-columns: 1fr 170px; gap: 10px; }
+      details.ocr-text { margin-top: 12px; }
+      details.ocr-text summary { cursor: pointer; color: var(--muted); font-size: .85rem; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+      details.ocr-text pre {
+        white-space: pre-wrap; word-break: break-word; background: var(--panel-2);
+        border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+        font-size: .8rem; line-height: 1.5; max-height: 220px; overflow: auto; margin: 6px 0 0;
+      }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 20px); z-index: 60; opacity: 0; pointer-events: none;
+        background: var(--felt); color: var(--felt-ink); font-weight: 700;
+        border-radius: 999px; padding: 12px 22px; box-shadow: var(--shadow);
+        transition: opacity .25s, transform .25s; max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      .lightbox {
+        position: fixed; inset: 0; z-index: 70; background: rgba(5, 12, 8, .88);
+        display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
+      }
+      .lightbox.open { display: flex; }
+      .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+
+      /* ---------- tela de senha ---------- */
+      body.locked .wrap { display: none; }
+      .gate {
+        position: fixed; inset: 0; z-index: 80; display: none;
+        align-items: center; justify-content: center; padding: 20px;
+        background:
+          radial-gradient(900px 500px at 85% -10%, rgba(242, 176, 74, .22), transparent 65%),
+          linear-gradient(155deg, #14532d, #0a2e1a 70%);
+      }
+      body.locked .gate { display: flex; }
+      .gate-card {
+        width: 100%; max-width: 400px; background: var(--panel); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow);
+        padding: 30px 28px 26px; text-align: center;
+      }
+      .gate-lock {
+        width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%;
+        background: var(--felt); color: var(--felt-ink); display: grid; place-items: center;
+      }
+      .gate-lock svg { width: 26px; height: 26px; }
+      .gate-card h1 { font-size: 1.55rem; margin: 0 0 8px; }
+      .gate-card p { margin: 0 0 20px; color: var(--muted); line-height: 1.55; font-size: .96rem; }
+      .gate-form { display: grid; gap: 12px; text-align: left; }
+      .gate-form label { font-size: .82rem; font-weight: 700; color: var(--muted); }
+      .gate-form input {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 12px;
+        background: var(--panel-2); color: var(--ink); padding: 13px 14px; font-size: 1.05rem;
+      }
+      .gate-form input:focus { outline: 2px solid var(--amber); outline-offset: 1px; border-color: var(--amber); }
+      .gate-form .btn { justify-content: center; width: 100%; padding: 12px 18px; font-size: 1rem; }
+      .gate-error { color: var(--red); font-weight: 700; font-size: .9rem; min-height: 1.25em; text-align: center; margin: 0; }
+      .gate-card.shake { animation: shake .4s ease-in-out; }
+      @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+      @media (prefers-reduced-motion: reduce) { .gate-card.shake { animation: none; } }
+
+      /* ---------- adiar (snooze) ---------- */
+      .snooze-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+      .snooze-label { font-weight: 800; font-size: .9rem; }
+      .btn.snooze { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); min-width: 74px; justify-content: center; }
+      .btn.snooze:hover { background: var(--amber); color: #fff; }
+      .next-actions { display: none; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .next-actions.show { display: flex; }
+      .next-actions .snooze-label { color: var(--felt-ink); align-self: center; }
+      .next-btn {
+        border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12);
+        color: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 800;
+        min-height: 44px; min-width: 72px;
+      }
+      .next-btn:hover { background: rgba(255,255,255,.28); }
+      .next-btn.stop { background: #fff; color: #7a1610; border-color: #fff; }
+
+      /* ---------- sala compartilhada / cores por usuário ---------- */
+      .owner-felipe { --owner: var(--u-felipe); }
+      .owner-rafa { --owner: var(--u-rafa); }
+      .owner-tiago { --owner: var(--u-tiago); }
+      .card { border-top: 5px solid var(--owner, var(--line)); }
+      .owner-chip {
+        display: inline-flex; align-items: center; gap: 7px; margin-top: 8px;
+        background: var(--owner, var(--muted)); color: #fff;
+        border-radius: 999px; padding: 3px 11px; font-size: .78rem; font-weight: 800;
+      }
+      .owner-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: 0 0 auto; }
+      .thumb-placeholder { background: var(--owner, var(--panel-2)); color: #fff; font-weight: 800; border-color: transparent; }
+      .room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+      .room-status { font-size: .88rem; font-weight: 700; color: var(--muted); }
+      .room-status b { color: var(--ok); }
+      .room-status.off b { color: var(--red); }
+      .presence { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+      .presence-chip {
+        display: inline-flex; align-items: center; gap: 7px;
+        border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+        border-radius: 999px; padding: 4px 11px; font-size: .82rem; font-weight: 700;
+      }
+      .presence-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--owner, var(--muted)); opacity: .3; flex: 0 0 auto; }
+      .presence-chip.online { color: var(--ink); border-color: var(--owner, var(--line)); }
+      .presence-chip.online .dot { opacity: 1; }
+      .room-note { color: var(--muted); font-size: .85rem; }
+
+      @media (max-width: 900px) {
+        .hero { grid-template-columns: 1fr; }
+        .grid { grid-template-columns: 1fr; }
+        .wrap { padding: 20px 14px 48px; }
+      }
+      @media (max-width: 540px) {
+        .card { grid-template-columns: 72px 1fr; gap: 12px; padding: 14px; }
+        .thumb, .thumb-placeholder { width: 72px; height: 72px; }
+        .time-box .t-value { font-size: 1.28rem; }
+        .edit-grid { grid-template-columns: 1fr; }
+        .needs-form input { width: 100%; }
+      }
+    </style>
+  </head>
+  <body class="locked">
+    <section class="gate" id="gate" aria-label="Tela de senha">
+      <div class="gate-card" id="gateCard">
+        <div class="gate-lock" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </div>
+        <h1>Alarme de Late Register</h1>
+        <p>Digite a sua senha — ela identifica você na sala compartilhada dos três.</p>
+        <form class="gate-form" id="gateForm" autocomplete="off">
+          <div class="field" style="margin:0">
+            <label for="gatePassword">Senha</label>
+            <input id="gatePassword" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="••••••••" />
+          </div>
+          <p class="gate-error" id="gateError" role="alert"></p>
+          <button class="btn primary" type="submit" id="gateBtn">Entrar</button>
+        </form>
+      </div>
+    </section>
+
+    <div class="drag-overlay" aria-hidden="true">Solte os prints — um alarme para cada um</div>
+
+    <main class="wrap" id="appMain" aria-hidden="true" inert>
+      <section class="hero">
+        <div>
+          <h1>Cole o print.<br />O alarme <span class="hl">se monta sozinho.</span></h1>
+          <p class="lede">
+            Cole ou arraste quantos prints do lobby quiser, um atrás do outro.
+            Cada um vira um alarme que toca <strong>5 minutos antes</strong> de o
+            late register fechar — e aparece na hora para os três, com a cor de
+            quem adicionou. <strong>Mesma lista, ao mesmo tempo.</strong>
+          </p>
+          <span class="keep-open">⚠ Mantenha esta aba aberta — a lista vive só enquanto alguém estiver na sala; se os 3 fecharem, ela some</span>
+        </div>
+        <div class="next-card" id="nextCard" aria-live="polite">
+          <div class="next-label" id="nextLabel">Próximo alarme</div>
+          <div class="next-name" id="nextName">Nenhum alarme ativo ainda</div>
+          <div class="next-count" id="nextCount">--:--:--</div>
+          <div class="next-sub" id="nextSub">Cole o primeiro print para começar.</div>
+          <div class="next-actions" id="nextActions">
+            <button class="next-btn stop" type="button" id="nextDoneBtn">Já entrei — parar</button>
+            <span class="snooze-label">Adiar:</span>
+            <button class="next-btn" type="button" data-next-snooze="1">1 min</button>
+            <button class="next-btn" type="button" data-next-snooze="3">3 min</button>
+            <button class="next-btn" type="button" data-next-snooze="5">5 min</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <button class="btn primary" id="soundBtn" type="button">🔔 Ativar som do alarme</button>
+        <button class="btn" id="testBtn" type="button">Testar som</button>
+        <button class="btn" id="notifyBtn" type="button">Permitir notificação do navegador</button>
+        <span class="pill" id="soundStatus">Som ainda não ativado — clique no botão para o alarme poder tocar.</span>
+      </div>
+
+      <div class="room-bar" aria-live="polite">
+        <span class="room-status" id="roomStatus">Sala compartilhada: <b>conectando…</b></span>
+        <span class="presence" id="presence"></span>
+        <span class="room-note">Adicionar, editar ou remover vale para todos. Adiar e “já entrei” valem só para você.</span>
+      </div>
+
+      <div class="grid">
+        <section class="panel" aria-label="Adicionar alarmes">
+          <h2>Adicionar torneios</h2>
+          <p class="hint">Um print por torneio. Pode colar vários em sequência ou arrastar vários arquivos de uma vez — cada um entra na lista compartilhada, com a sua cor, sem apagar os dos outros.</p>
+
+          <label class="dropzone" id="dropzone" for="fileInput" tabindex="0" role="button" aria-label="Selecionar prints dos torneios">
+            <div class="big">Cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
+            <div class="small">ou arraste os prints para esta página,<br />ou clique para escolher os arquivos</div>
+          </label>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden />
+
+          <ol class="steps">
+            <li><span class="n">1</span><span>Abra o lobby do torneio e tire o print mostrando <b>quanto falta</b> para o late register fechar.</span></li>
+            <li><span class="n">2</span><span>Cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd>. Repita para cada torneio da grade.</span></li>
+            <li><span class="n">3</span><span>Confira o tempo lido em cada cartão. O alarme toca <b>5 minutos antes</b> do fechamento.</span></li>
+          </ol>
+
+          <div class="manual">
+            <h3>Sem print? Adicione na mão</h3>
+            <p>Digite quanto tempo falta para o late register fechar, do jeito que aparece no lobby.</p>
+            <form id="manualForm">
+              <div class="field">
+                <label for="manualName">Nome do torneio</label>
+                <input id="manualName" type="text" placeholder="Ex.: $22 Mystery Bounty" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="manualTime">Tempo restante (h:mm:ss ou mm:ss)</label>
+                <input id="manualTime" class="mono-input" type="text" placeholder="Ex.: 1:23:45" autocomplete="off" inputmode="numeric" />
+              </div>
+              <div class="form-error" id="manualError" role="alert"></div>
+              <button class="btn primary" type="submit" style="width:100%; justify-content:center;">Adicionar alarme</button>
+            </form>
+          </div>
+        </section>
+
+        <section aria-label="Alarmes">
+          <div class="list-head">
+            <h2>Alarmes da sala</h2>
+            <span class="list-meta" id="listMeta">Nenhum torneio na lista</span>
+          </div>
+          <div class="cards" id="cards"></div>
+          <div class="empty" id="emptyState">
+            <div class="big">Nenhum alarme ainda</div>
+            Cole o primeiro print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> e ele aparece aqui<br />
+            e na tela dos outros dois, já com o horário do aviso calculado.<br />
+            A lista é temporária: se os três fecharem a aba, ela some.
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+    <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="Print do torneio ampliado" /></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var WARN_MS = 5 * 60 * 1000;
+        var alarms = [];
+        var seq = 0;
+        var ocrQueue = [];
+        var ocrBusy = false;
+        var ocrWorker = null;
+        var audioCtx = null;
+        var soundOn = false;
+        var ringTimer = null;
+        var titleTimer = null;
+        var baseTitle = document.title;
+        var wakeLock = null;
+        var unlocked = false;
+        var ringingId = null;
+        // A senha identifica o usuário (a senha em si não fica escrita na página,
+        // só o hash). Cada usuário tem uma cor fixa na sala.
+        var USERS = {
+          felipe: { id: "felipe", name: "Felipe" },
+          rafa: { id: "rafa", name: "Rafa" },
+          tiago: { id: "tiago", name: "Tiago" }
+        };
+        var HASH_USER = {
+          "c340e4845bc4f9cf9f28d6bcd2e31e689fa783f0bbe83e88b0572d1be42f61d8": "rafa",
+          "2c9a1c95814f31bb8459a7f7fc3536e73354699bace060e0876966878e1d1548": "tiago",
+          "2bd2d3a31934d76198acc030caca4c31965474fe5fa48f35fef79d0fd74ee1b2": "felipe"
+        };
+        var FALLBACK_USER = { 2090679519: "rafa", 275601593: "tiago", 4247643706: "felipe" };
+        var currentUser = null;
+
+        // Sala compartilhada temporária via MQTT público (sem conta, sem banco):
+        // mensagens ao vivo entre as abas abertas, nada retido no servidor.
+        // Se os três fecharem a aba, a lista some — comportamento aceito.
+        var ROOM_TOPIC = "alarme-late-register/v1/31bf1308d4cf6427241e95d2a4867ece";
+        var BROKERS = [
+          "wss://broker.emqx.io:8084/mqtt",
+          "wss://broker.hivemq.com:8884/mqtt",
+          "wss://test.mosquitto.org:8081/mqtt"
+        ];
+        var sessionId = uid("s");
+        var peers = {};        // sessionId -> { user, lastSeen }
+        var tombstones = {};   // alarmId -> { id, version, deletedAt, by }
+        var seenMsgs = {};
+        var seenOrder = [];
+        var mqttClients = [];
+        var brokersConnected = 0;
+        var roomStarted = false;
+
+        var cardsEl = document.getElementById("cards");
+        var emptyEl = document.getElementById("emptyState");
+        var listMetaEl = document.getElementById("listMeta");
+        var toastEl = document.getElementById("toast");
+        var toastTimer = null;
+
+        /* ================= utilidades ================= */
+        function esc(s) {
+          return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function fmtClock(ts) {
+          var d = new Date(ts);
+          return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+        }
+        function fmtClockShort(ts) {
+          var d = new Date(ts);
+          return pad(d.getHours()) + ":" + pad(d.getMinutes());
+        }
+        function fmtDur(ms) {
+          var neg = ms < 0;
+          var s = Math.round(Math.abs(ms) / 1000);
+          var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+          var out = h > 0 ? h + ":" + pad(m) + ":" + pad(ss) : pad(m) + ":" + pad(ss);
+          return (neg ? "-" : "") + out;
+        }
+        function fmtDurLong(sec) {
+          sec = Math.round(sec);
+          var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+          if (h > 0) return h + "h" + pad(m) + "m" + pad(s) + "s";
+          if (m > 0) return m + "m" + pad(s) + "s";
+          return s + "s";
+        }
+        function toast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3600);
+        }
+        function uid(prefix) {
+          return prefix + "-" + Date.now().toString(36) + "-" +
+            Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+        }
+        function ownerName(id) { return (USERS[id] && USERS[id].name) || "Alguém"; }
+        function normalizeText(s) {
+          return String(s || "").toLowerCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        }
+
+        /* ================= leitura de tempos ================= */
+        // Converte o que o usuário digita: 1:23:45 | 23:45 (mm:ss) | 1h23m | 83min | 83
+        function parseTypedDuration(raw) {
+          if (!raw) return null;
+          var t = String(raw).trim().toLowerCase().replace(/\s+/g, "");
+          var m = t.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+          if (m) return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+          m = t.match(/^(\d{1,3}):(\d{2})$/);
+          if (m) return (+m[1]) * 60 + (+m[2]);
+          m = t.match(/^(?:(\d+)h)?(?:(\d+)(?:m|min))?(?:(\d+)(?:s|seg))?$/);
+          if (m && (m[1] || m[2] || m[3])) return (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0));
+          m = t.match(/^(\d+)$/);
+          if (m) return (+m[1]) * 60;
+          return null;
+        }
+
+        var STRONG = ["late", "registro", "inscricao", "fecha", "fechamento", "encerra", "encerramento",
+          "restante", "restam", "resta", "falta", "faltam", "termina", "close", "closing", "registration", "register"];
+        var WEAK_NEG = ["blind", "buy-in", "buyin", "premio", "premiacao", "garantido", "gtd", "stack",
+          "jogadores", "entries", "entradas", "inicio", "start", "duracao", "intervalo", "break",
+          "proximo nivel", "nivel", "mesa", "posicao", "fichas", "prize", "pool"];
+
+        function lineScore(context) {
+          var c = normalizeText(context);
+          var score = 0;
+          for (var i = 0; i < STRONG.length; i++) if (c.indexOf(STRONG[i]) !== -1) score += 60;
+          for (var j = 0; j < WEAK_NEG.length; j++) if (c.indexOf(WEAK_NEG[j]) !== -1) score -= 45;
+          return score;
+        }
+
+        // Extrai candidatos de tempo do texto OCR, pontuados pelo contexto.
+        function extractCandidates(text, capturedAt) {
+          var lines = String(text || "").split(/\n+/);
+          var bySec = {};
+          function add(sec, score, label) {
+            if (!isFinite(sec) || sec <= 0 || sec > 14 * 3600) return;
+            sec = Math.round(sec);
+            if (!bySec[sec] || bySec[sec].score < score) bySec[sec] = { sec: sec, score: score, label: label };
+          }
+          for (var i = 0; i < lines.length; i++) {
+            var raw = lines[i];
+            // Corrige confusões típicas de OCR dentro de números com dois-pontos
+            var line = raw
+              .replace(/(\d)\s*[:;.]\s*[Oo]/g, "$1:0")
+              .replace(/[Oo]\s*[:;.]\s*(\d)/g, "0:$1")
+              .replace(/(\d)\s*[:;.]\s*[lI|]/g, "$1:1")
+              .replace(/[lI|]\s*[:;.]\s*(\d)/g, "1:$1");
+            var context = (lines[i - 1] || "") + " " + raw + " " + (lines[i + 1] || "");
+            var ctx = lineScore(context);
+            var m;
+
+            // h:mm:ss
+            var reH = /\b(\d{1,2})\s*[:;.]\s*(\d{2})\s*[:;.]\s*(\d{2})\b/g;
+            while ((m = reH.exec(line))) {
+              var h = +m[1], mi = +m[2], se = +m[3];
+              if (mi < 60 && se < 60) add(h * 3600 + mi * 60 + se, 50 + ctx, m[0].replace(/\s/g, ""));
+            }
+            // 1h23m / 1h 23min 45s / 83 min / 2 horas
+            var reD = /\b(?:(\d{1,2})\s*h(?:oras?)?\s*)?(?:(\d{1,3})\s*(?:min(?:utos?)?|m)\b\s*)?(?:(\d{1,2})\s*(?:seg(?:undos?)?|s)\b)?/gi;
+            while ((m = reD.exec(line))) {
+              if (m[0] === "") { reD.lastIndex += 1; continue; }
+              if (!m[1] && !m[2]) continue;
+              var total = (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0));
+              if (total > 0) add(total, 42 + ctx, m[0].trim());
+            }
+            // mm:ss ou hh:mm (relógio)
+            var reM = /\b(\d{1,3})\s*[:;.]\s*(\d{2})\b(?!\s*[:;.]\s*\d)/g;
+            while ((m = reM.exec(line))) {
+              var a = +m[1], b = +m[2];
+              if (b >= 60) continue;
+              // Não reaproveitar o "23:45" de dentro de um "01:23:45"
+              if (/\d\s*[:;.]\s*$/.test(line.slice(0, m.index))) continue;
+              var norm = normalizeText(context);
+              var looksClock = a < 24 && /(fecha|encerra|termina|ate|as|at)\s*$/.test(normalizeText(raw.slice(0, m.index)).trim().slice(-14)) ||
+                               (a < 24 && /(fecha|encerra|termina)\s+(as|at)\b/.test(norm));
+              if (looksClock) {
+                var target = new Date(capturedAt);
+                target.setHours(a, b, 0, 0);
+                var diff = (target.getTime() - capturedAt) / 1000;
+                if (diff < -3600) diff += 24 * 3600;
+                add(diff, 55 + ctx, "fecha às " + pad(a) + ":" + pad(b));
+              } else {
+                add(a * 60 + b, 26 + ctx, m[0].replace(/\s/g, ""));
+                // alternativa: pode ser h:mm (ex.: 1:23 = 1h23)
+                if (a >= 1 && a <= 12) add(a * 3600 + b * 60, 8 + ctx, m[0].replace(/\s/g, "") + " (h:mm)");
+              }
+            }
+          }
+          return Object.keys(bySec).map(function (k) { return bySec[k]; })
+            .sort(function (x, y) { return y.score - x.score; })
+            .slice(0, 4);
+        }
+
+        var NAME_HINTS = ["gtd", "ko", "bounty", "freezeout", "turbo", "hyper", "mystery", "progressive",
+          "sunday", "million", "deepstack", "rebuy", "satellite", "satelite", "championship", "series",
+          "special", "mega", "super", "grand", "main event", "warm", "daily", "nightly", "big", "hot"];
+        var NAME_JUNK = ["late", "registro", "inscricao", "blind", "buy-in", "stack", "jogadores",
+          "premiacao", "garantido", "mesa", "posicao", "restante", "fecha", "inicio", "duracao",
+          "intervalo", "nivel", "fichas", "entradas", "entries", "lobby", "torneio iniciado"];
+
+        function extractName(text) {
+          var lines = String(text || "").split(/\n+/).map(function (l) { return l.trim(); })
+            .filter(function (l) { return l.length >= 5 && l.length <= 70; });
+          var best = null, bestScore = -1;
+          lines.forEach(function (line, idx) {
+            var norm = normalizeText(line);
+            var letters = (line.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+            if (letters < 4) return;
+            if (/^\d/.test(line) && !/[A-Za-zÀ-ÿ]{4,}/.test(line)) return;
+            var score = 0;
+            NAME_HINTS.forEach(function (h) { if (norm.indexOf(h) !== -1) score += 14; });
+            NAME_JUNK.forEach(function (j) { if (norm.indexOf(j) !== -1) score -= 30; });
+            if (/r\$|\$|€/.test(norm)) score += 10;
+            if (/\d/.test(line)) score += 4;
+            if (idx < 6) score += 8 - idx;
+            if (line.length >= 10 && line.length <= 48) score += 6;
+            if (/[:;]\d{2}/.test(line)) score -= 25;
+            if (score > bestScore) { bestScore = score; best = line; }
+          });
+          if (best && bestScore >= 6) {
+            return best.replace(/\s{2,}/g, " ").replace(/^[^A-Za-zÀ-ÿ$€R]+/, "").trim();
+          }
+          return null;
+        }
+
+        /* ================= som / notificação ================= */
+        function ensureAudio() {
+          try {
+            if (!audioCtx) {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return false;
+              audioCtx = new AC();
+            }
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            soundOn = audioCtx.state === "running" || audioCtx.state === "interrupted";
+            updateSoundStatus();
+            return true;
+          } catch (e) { return false; }
+        }
+        function updateSoundStatus() {
+          var el = document.getElementById("soundStatus");
+          var btn = document.getElementById("soundBtn");
+          if (soundOn) {
+            el.innerHTML = "Som <b>ativado</b> — o alarme vai tocar nesta aba.";
+            btn.textContent = "🔔 Som ativado";
+          } else {
+            el.textContent = "Som ainda não ativado — clique no botão para o alarme poder tocar.";
+            btn.textContent = "🔔 Ativar som do alarme";
+          }
+        }
+        function beep(freq, start, dur) {
+          if (!audioCtx) return;
+          var t = audioCtx.currentTime + start;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + dur + 0.05);
+        }
+        function ringPattern() {
+          ensureAudio();
+          beep(880, 0, 0.28); beep(880, 0.38, 0.28); beep(1174, 0.76, 0.45);
+        }
+        function anyRinging() { return alarms.some(function (a) { return a.status === "ringing"; }); }
+        function syncRinging() {
+          if (anyRinging() && !ringTimer) {
+            ringPattern();
+            ringTimer = setInterval(ringPattern, 2400);
+            var flip = false;
+            titleTimer = setInterval(function () {
+              flip = !flip;
+              document.title = flip ? "⏰ LATE REGISTER FECHANDO!" : baseTitle;
+            }, 900);
+          } else if (!anyRinging() && ringTimer) {
+            clearInterval(ringTimer); ringTimer = null;
+            clearInterval(titleTimer); titleTimer = null;
+            document.title = baseTitle;
+          }
+        }
+        function notify(alarm) {
+          try {
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification("⏰ Late register fechando em 5 min", {
+                body: alarm.name + " — fecha às " + fmtClockShort(alarm.closeAt) + ". Hora de entrar!",
+                tag: "late-" + alarm.id
+              });
+            }
+          } catch (e) { /* sem notificação, o som e a tela avisam */ }
+        }
+        function requestWakeLock() {
+          try {
+            if ("wakeLock" in navigator && !wakeLock) {
+              navigator.wakeLock.request("screen").then(function (lock) {
+                wakeLock = lock;
+                lock.addEventListener("release", function () { wakeLock = null; });
+              }).catch(function () {});
+            }
+          } catch (e) {}
+        }
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible" && alarms.some(function (a) { return a.status === "active"; })) {
+            requestWakeLock();
+          }
+        });
+
+        /* ================= alarmes ================= */
+        // Status local: derivado do estado compartilhado + adiar/feito (locais).
+        function refreshStatus(alarm) {
+          var now = Date.now();
+          if (alarm.localDone) alarm.status = "done";
+          else if (alarm.sharedStatus === "reading") alarm.status = "reading";
+          else if (alarm.sharedStatus === "needs" || !alarm.closeAt) alarm.status = "needs";
+          else if (now >= alarm.closeAt) {
+            // Já estava tocando: continua até parar/adiar. Chegou tarde ou
+            // adiou para depois do fechamento: expira sem tocar atrasado.
+            alarm.status = (alarm.status === "ringing" && !alarm.snoozeCount) ? "ringing" : "expired";
+          }
+          else if (alarm.triggerAt && now >= alarm.triggerAt) alarm.status = "ringing";
+          else alarm.status = "active";
+          return alarm.status;
+        }
+        function setTimes(alarm, remainingSec, capturedAt) {
+          var wasRinging = alarm.status === "ringing";
+          alarm.closeAt = capturedAt + remainingSec * 1000;
+          alarm.triggerAt = alarm.closeAt - WARN_MS;
+          alarm.remainingSec = remainingSec;
+          alarm.snoozeCount = 0;
+          alarm.localDone = false;
+          alarm.sharedStatus = "ready";
+          refreshStatus(alarm);
+          if (alarm.status === "ringing" && !wasRinging) {
+            alarm.rangAt = Date.now();
+            notify(alarm);
+          }
+        }
+        function addAlarm(data) {
+          seq += 1;
+          var alarm = {
+            id: uid("a"),
+            name: data.name || (data.status === "reading" ? "Lendo print…" :
+              "Torneio do " + (currentUser ? currentUser.name : seq)),
+            nameFromOcr: !!data.nameFromOcr,
+            owner: currentUser ? currentUser.id : "felipe",
+            thumb: data.thumb || null,
+            status: data.status || "reading",
+            sharedStatus: data.status === "reading" ? "reading" :
+              (data.remainingSec != null ? "ready" : "needs"),
+            capturedAt: data.capturedAt || Date.now(),
+            closeAt: null, triggerAt: null, remainingSec: null,
+            candidates: [], ocrText: "", progress: 0, editing: false, rangAt: null,
+            snoozeCount: 0, localDone: false, version: 1, updatedAt: Date.now()
+          };
+          alarms.push(alarm);
+          if (data.remainingSec != null) setTimes(alarm, data.remainingSec, alarm.capturedAt);
+          publishUpsert(alarm);
+          requestWakeLock();
+          render();
+          syncRinging();
+          return alarm;
+        }
+        function sortedAlarms() {
+          var rank = { ringing: 0, active: 1, reading: 2, needs: 3, done: 4, expired: 5 };
+          return alarms.slice().sort(function (a, b) {
+            if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+            var ta = a.triggerAt || a.capturedAt, tb = b.triggerAt || b.capturedAt;
+            return ta - tb;
+          });
+        }
+
+        function statusLabel(a) {
+          return { ringing: "⏰ Tocando", active: "Ativo", reading: "Lendo print…",
+                   needs: "Falta o tempo", done: "Feito", expired: "Já fechou" }[a.status] || a.status;
+        }
+
+        function cardHtml(a) {
+          var html = '<article class="card ' + a.status + ' owner-' + esc(a.owner) + '" data-card="' + a.id + '">';
+          if (a.thumb) {
+            html += '<img class="thumb" src="' + a.thumb + '" alt="Print de ' + esc(a.name) + '" data-zoom="' + a.id + '" title="Clique para ampliar o print" />';
+          } else {
+            html += '<div class="thumb-placeholder" aria-hidden="true">' + esc(ownerName(a.owner).charAt(0)) + '</div>';
+          }
+          html += '<div class="card-main">';
+          html += '<div class="card-top"><div class="card-name">' + esc(a.name) + '</div>' +
+                  '<span class="status ' + (a.status === "needs" ? "needs" : a.status) + '">' + statusLabel(a) + '</span></div>';
+          html += '<span class="owner-chip"><span class="dot"></span>Adicionado por ' + esc(ownerName(a.owner)) +
+                  (currentUser && a.owner === currentUser.id ? " (você)" : "") + '</span>';
+
+          if (a.status === "reading") {
+            html += '<div class="reading"><span class="spinner"></span><span data-progress-label="' + a.id + '">' +
+                    (currentUser && a.owner !== currentUser.id
+                      ? "Lendo o print de " + esc(ownerName(a.owner)) + "…"
+                      : "Lendo o contador do print…") + '</span></div>' +
+                    '<div class="progress-track"><div class="progress-bar" data-progress-bar="' + a.id + '"></div></div>';
+          } else if (a.status === "needs") {
+            html += '<p class="card-note warn">Não consegui ler o tempo neste print. Digite quanto falta para fechar, do jeito que está no lobby:</p>' +
+              '<form class="needs-form" data-needs-form="' + a.id + '">' +
+                '<input type="text" inputmode="numeric" placeholder="Ex.: 1:23:45" aria-label="Tempo restante para fechar" />' +
+                '<button class="btn primary small" type="submit">Ativar alarme</button>' +
+              '</form>';
+          } else if (a.closeAt) {
+            html += '<div class="times">' +
+              '<div class="time-box alarm"><div class="t-label">Alarme toca em</div>' +
+                '<div class="t-value" data-count-trigger="' + a.id + '">--:--</div>' +
+                '<div class="t-sub">às ' + fmtClock(a.triggerAt) + '</div></div>' +
+              '<div class="time-box"><div class="t-label">Late register fecha em</div>' +
+                '<div class="t-value" data-count-close="' + a.id + '">--:--</div>' +
+                '<div class="t-sub">às ' + fmtClock(a.closeAt) + '</div></div>' +
+              '</div>';
+            if (a.status === "ringing") {
+              html += '<p class="card-note warn">⏰ Faltam menos de 5 minutos — entra agora no max late register!</p>' +
+                '<div class="snooze-row"><span class="snooze-label">Adiar alarme:</span>' +
+                '<button class="btn snooze small" type="button" data-snooze="' + a.id + '" data-min="1">1 min</button>' +
+                '<button class="btn snooze small" type="button" data-snooze="' + a.id + '" data-min="3">3 min</button>' +
+                '<button class="btn snooze small" type="button" data-snooze="' + a.id + '" data-min="5">5 min</button></div>';
+            } else if (a.status === "active" && a.snoozeCount) {
+              html += '<p class="card-note warn">Adiado só para você — toca de novo às ' + fmtClock(a.triggerAt) +
+                      ' (late register fecha às ' + fmtClock(a.closeAt) + '). Para os outros, segue o horário normal.</p>';
+            } else if (a.status === "expired") {
+              html += '<p class="card-note">Este torneio já fechou o late register.</p>';
+            } else if (a.status === "done") {
+              html += '<p class="card-note">Você marcou como feito (só na sua tela — para os outros ele continua). Bom jogo!</p>';
+            }
+          }
+
+          if (a.candidates && a.candidates.length > 1 && a.status !== "reading") {
+            html += '<div class="alts"><span>Outro tempo lido no print? Toque para trocar:</span>';
+            a.candidates.slice(1).forEach(function (c) {
+              html += '<button type="button" class="alt-btn" data-alt="' + a.id + '" data-sec="' + c.sec + '">' +
+                      esc(c.label) + " → " + fmtDurLong(c.sec) + "</button>";
+            });
+            html += "</div>";
+          }
+
+          if (a.editing) {
+            html += '<form class="edit-form" data-edit-form="' + a.id + '">' +
+              '<div class="edit-grid">' +
+                '<div class="field"><label>Nome do torneio</label>' +
+                  '<input type="text" name="name" value="' + esc(a.name) + '" /></div>' +
+                '<div class="field"><label>Tempo restante agora</label>' +
+                  '<input type="text" name="time" class="mono-input" inputmode="numeric" placeholder="1:23:45" ' +
+                    'value="' + (a.closeAt ? fmtDur(Math.max(0, a.closeAt - Date.now())) : "") + '" /></div>' +
+              "</div>" +
+              '<div class="card-actions" style="margin-top:0">' +
+                '<button class="btn primary small" type="submit">Salvar</button>' +
+                '<button class="btn small" type="button" data-cancel-edit="' + a.id + '">Cancelar</button>' +
+              "</div></form>";
+          }
+
+          html += '<div class="card-actions">';
+          if (a.status === "ringing") {
+            html += '<button class="btn danger small" type="button" data-done="' + a.id + '" title="Para o alarme só para você">Já entrei — parar alarme</button>';
+          } else if (a.status === "active") {
+            html += '<button class="btn small" type="button" data-done="' + a.id + '" title="Marca como feito só para você">Já entrei</button>';
+          }
+          if (a.status !== "reading") {
+            html += '<button class="btn small" type="button" data-edit="' + a.id + '">' + (a.editing ? "Fechar edição" : "Editar") + "</button>";
+          }
+          html += '<button class="btn small" type="button" data-remove="' + a.id + '" title="Remove o alarme para todos da sala">Remover</button>';
+          html += "</div>";
+
+          if (a.ocrText) {
+            html += '<details class="ocr-text"><summary>Ver texto lido do print</summary><pre>' + esc(a.ocrText) + "</pre></details>";
+          }
+          html += "</div></article>";
+          return html;
+        }
+
+        function render() {
+          var list = sortedAlarms();
+          cardsEl.innerHTML = list.map(cardHtml).join("");
+          emptyEl.style.display = alarms.length ? "none" : "";
+          var active = alarms.filter(function (a) { return a.status === "active" || a.status === "ringing"; }).length;
+          var reading = alarms.filter(function (a) { return a.status === "reading"; }).length;
+          if (!alarms.length) listMetaEl.textContent = "Nenhum torneio na lista";
+          else {
+            var parts = [alarms.length + (alarms.length === 1 ? " torneio na sala" : " torneios na sala")];
+            if (active) parts.push(active + " com alarme ativo");
+            if (reading) parts.push(reading + " lendo print…");
+            listMetaEl.textContent = parts.join(" · ");
+          }
+          tick(true);
+        }
+
+        function findAlarm(id) {
+          for (var i = 0; i < alarms.length; i++) if (String(alarms[i].id) === String(id)) return alarms[i];
+          return null;
+        }
+
+        function snoozeAlarm(alarm, minutes) {
+          if (!alarm || [1, 3, 5].indexOf(minutes) === -1) return;
+          alarm.triggerAt = Date.now() + minutes * 60 * 1000;
+          alarm.status = "active";
+          alarm.snoozeCount = (alarm.snoozeCount || 0) + 1;
+          render(); syncRinging();
+          if (alarm.closeAt && alarm.triggerAt >= alarm.closeAt) {
+            toast("⚠ Adiado por " + minutes + " min só para você, mas o late register fecha às " +
+                  fmtClockShort(alarm.closeAt) + " — antes de tocar de novo!");
+          } else {
+            toast("Alarme adiado por " + minutes + " min só para você — toca de novo às " + fmtClock(alarm.triggerAt) + ".");
+          }
+        }
+
+        cardsEl.addEventListener("click", function (ev) {
+          var t = ev.target;
+          function idOf(attr) { var v = t.getAttribute && t.getAttribute(attr); return v || null; }
+          var id;
+          if ((id = idOf("data-zoom"))) {
+            var a = findAlarm(id);
+            if (a && a.thumb) {
+              document.getElementById("lightboxImg").src = a.thumb;
+              document.getElementById("lightbox").classList.add("open");
+            }
+          } else if ((id = idOf("data-remove"))) {
+            var rm = findAlarm(id);
+            tombstones[id] = { id: id, version: rm ? rm.version : 1, deletedAt: Date.now(),
+                               by: currentUser ? currentUser.id : null };
+            alarms = alarms.filter(function (x) { return String(x.id) !== String(id); });
+            broadcast({ type: "remove", id: id, version: tombstones[id].version,
+                        deletedAt: tombstones[id].deletedAt, by: tombstones[id].by });
+            render(); syncRinging();
+            toast("Alarme removido para todos da sala.");
+          } else if ((id = idOf("data-done"))) {
+            var d = findAlarm(id);
+            if (d) { d.localDone = true; d.status = "done"; }
+            render(); syncRinging();
+            toast("Marcado como feito só para você — para os outros ele continua.");
+          } else if ((id = idOf("data-snooze"))) {
+            snoozeAlarm(findAlarm(id), +t.getAttribute("data-min"));
+          } else if ((id = idOf("data-edit"))) {
+            var e = findAlarm(id); if (e) e.editing = !e.editing;
+            render();
+          } else if ((id = idOf("data-cancel-edit"))) {
+            var c = findAlarm(id); if (c) c.editing = false;
+            render();
+          } else if ((id = idOf("data-alt"))) {
+            var al = findAlarm(id);
+            var sec = +t.getAttribute("data-sec");
+            if (al && sec > 0) {
+              // Troca o tempo escolhido, mantendo o instante em que o print foi colado
+              var chosen = al.candidates.filter(function (x) { return x.sec === sec; })[0];
+              al.candidates = [chosen].concat(al.candidates.filter(function (x) { return x.sec !== sec; }));
+              setTimes(al, sec, al.capturedAt);
+              touchAlarm(al); publishUpsert(al);
+              render(); syncRinging();
+              toast("Tempo ajustado: fecha às " + fmtClockShort(al.closeAt) + ", alarme às " + fmtClockShort(al.triggerAt) + ".");
+            }
+          }
+        });
+
+        cardsEl.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var form = ev.target;
+          var needsId = form.getAttribute("data-needs-form");
+          var editId = form.getAttribute("data-edit-form");
+          if (needsId) {
+            var a = findAlarm(needsId);
+            var sec = parseTypedDuration(form.querySelector("input").value);
+            if (!a) return;
+            if (sec == null || sec <= 0) { toast("Não entendi esse tempo. Use o formato 1:23:45 ou 23:45."); return; }
+            setTimes(a, sec, Date.now());
+            touchAlarm(a); publishUpsert(a);
+            render(); syncRinging();
+            if (a.status === "ringing") toast("⚠ " + a.name + " já está dentro dos 5 minutos — alarme tocando agora!");
+            else toast("Alarme ativo: toca às " + fmtClockShort(a.triggerAt) + " (" + a.name + ").");
+          } else if (editId) {
+            var e = findAlarm(editId);
+            if (!e) return;
+            var name = form.querySelector('[name="name"]').value.trim();
+            var sec2 = parseTypedDuration(form.querySelector('[name="time"]').value);
+            if (name) e.name = name;
+            if (sec2 != null && sec2 > 0) setTimes(e, sec2, Date.now());
+            e.editing = false;
+            touchAlarm(e); publishUpsert(e);
+            render(); syncRinging();
+            toast("Alteração enviada para a sala.");
+          }
+        });
+
+        /* ================= relógio / disparo ================= */
+        function tick(skipCheck) {
+          var now = Date.now();
+          var changed = false;
+          alarms.forEach(function (a) {
+            if (a.status !== "active" && a.status !== "ringing") return;
+            var prev = a.status;
+            refreshStatus(a);
+            if (a.status !== prev) {
+              changed = true;
+              if (a.status === "ringing") { a.rangAt = now; notify(a); }
+              if (a.status === "expired" && prev === "active") {
+                toast("⚠ " + a.name + ": o late register fechou às " + fmtClockShort(a.closeAt) + ".");
+              }
+            }
+          });
+          if (changed && !skipCheck) { render(); }
+          syncRinging();
+
+          alarms.forEach(function (a) {
+            var ct = document.querySelector('[data-count-trigger="' + a.id + '"]');
+            var cc = document.querySelector('[data-count-close="' + a.id + '"]');
+            if (ct && a.triggerAt) ct.textContent = a.status === "ringing" ? "AGORA" : fmtDur(a.triggerAt - now);
+            if (cc && a.closeAt) cc.textContent = fmtDur(a.closeAt - now);
+          });
+
+          var nextCard = document.getElementById("nextCard");
+          var ringing = alarms.filter(function (a) { return a.status === "ringing"; })
+            .sort(function (a, b) { return a.closeAt - b.closeAt; })[0];
+          var next = alarms.filter(function (a) { return a.status === "active"; })
+            .sort(function (a, b) { return a.triggerAt - b.triggerAt; })[0];
+          var nextActions = document.getElementById("nextActions");
+          ringingId = ringing ? ringing.id : null;
+          if (nextActions) nextActions.classList.toggle("show", !!ringing);
+          if (ringing) {
+            nextCard.classList.add("ringing");
+            document.getElementById("nextLabel").textContent = "⏰ Tocando agora";
+            document.getElementById("nextName").textContent = ringing.name;
+            document.getElementById("nextCount").textContent = fmtDur(ringing.closeAt - now);
+            document.getElementById("nextSub").textContent =
+              "para o late register fechar (às " + fmtClock(ringing.closeAt) + ") — entra agora!" +
+              " · adicionado por " + ownerName(ringing.owner);
+          } else if (next) {
+            nextCard.classList.remove("ringing");
+            document.getElementById("nextLabel").textContent = "Próximo alarme";
+            document.getElementById("nextName").textContent = next.name;
+            document.getElementById("nextCount").textContent = fmtDur(next.triggerAt - now);
+            document.getElementById("nextSub").textContent =
+              "toca às " + fmtClock(next.triggerAt) + " · late register fecha às " + fmtClock(next.closeAt) +
+              " · adicionado por " + ownerName(next.owner);
+          } else {
+            nextCard.classList.remove("ringing");
+            document.getElementById("nextLabel").textContent = "Próximo alarme";
+            document.getElementById("nextName").textContent = alarms.length ? "Nenhum alarme ativo" : "Nenhum alarme ativo ainda";
+            document.getElementById("nextCount").textContent = "--:--:--";
+            document.getElementById("nextSub").textContent = alarms.length
+              ? "Cole outro print para adicionar o próximo torneio."
+              : "Cole o primeiro print para começar.";
+          }
+        }
+        setInterval(function () { tick(false); }, 250);
+
+        /* ================= OCR ================= */
+        function loadImage(blob) {
+          return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(blob);
+            var img = new Image();
+            img.onload = function () { resolve({ img: img, url: url }); };
+            img.onerror = reject;
+            img.src = url;
+          });
+        }
+        function preprocess(img, invert) {
+          var scale = Math.min(2.2, Math.max(0.6, 1800 / img.naturalWidth));
+          var w = Math.round(img.naturalWidth * scale);
+          var h = Math.round(img.naturalHeight * scale);
+          var canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            var data = ctx.getImageData(0, 0, w, h);
+            var px = data.data;
+            for (var i = 0; i < px.length; i += 4) {
+              var g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+              g = (g - 128) * 1.35 + 128;               // contraste
+              g = Math.max(0, Math.min(255, g));
+              if (invert) g = 255 - g;
+              px[i] = px[i + 1] = px[i + 2] = g;
+            }
+            ctx.putImageData(data, 0, 0);
+          } catch (e) { /* segue com a imagem original */ }
+          return canvas;
+        }
+        function getWorker(onProgress) {
+          if (ocrWorker) return Promise.resolve(ocrWorker);
+          if (typeof Tesseract === "undefined") return Promise.reject(new Error("ocr-unavailable"));
+          return Tesseract.createWorker("eng", 1, {
+            logger: function (m) { if (onProgress) onProgress(m); }
+          }).then(function (worker) {
+            ocrWorker = worker;
+            return worker.setParameters({ tessedit_pageseg_mode: "11" }).then(function () { return worker; });
+          });
+        }
+        function setProgress(alarm, pct, label) {
+          var bar = document.querySelector('[data-progress-bar="' + alarm.id + '"]');
+          var lab = document.querySelector('[data-progress-label="' + alarm.id + '"]');
+          if (bar) bar.style.width = Math.round(pct * 100) + "%";
+          if (lab && label) lab.textContent = label;
+        }
+
+        function processAlarm(alarm, blob) {
+          return loadImage(blob).then(function (loaded) {
+            alarm.thumb = loaded.url;
+            render();
+            if (typeof Tesseract === "undefined") throw new Error("ocr-unavailable");
+            setProgress(alarm, 0.05, "Preparando a leitura do print…");
+            return getWorker(function (m) {
+              if (m.status === "recognizing text") setProgress(alarm, 0.15 + m.progress * 0.8, "Lendo o contador do print…");
+              else if (m.status && m.status.indexOf("loading") !== -1) setProgress(alarm, 0.1, "Carregando o leitor de prints (só na primeira vez)…");
+            }).then(function (worker) {
+              return worker.recognize(preprocess(loaded.img, false)).then(function (res) {
+                var text = (res && res.data && res.data.text) || "";
+                var candidates = extractCandidates(text, alarm.capturedAt);
+                if (candidates.length) return { text: text, candidates: candidates };
+                // Segunda tentativa com imagem invertida (texto claro em fundo escuro)
+                setProgress(alarm, 0.6, "Tentando ler de outro jeito…");
+                return worker.recognize(preprocess(loaded.img, true)).then(function (res2) {
+                  var text2 = (res2 && res2.data && res2.data.text) || "";
+                  var cand2 = extractCandidates(text2, alarm.capturedAt);
+                  return cand2.length ? { text: text2, candidates: cand2 } : { text: text, candidates: [] };
+                });
+              });
+            });
+          }).then(function (result) {
+            alarm.ocrText = result.text;
+            alarm.candidates = result.candidates;
+            var name = extractName(result.text);
+            if (name) { alarm.name = name; alarm.nameFromOcr = true; }
+            else if (/^Lendo print/.test(alarm.name)) alarm.name = "Torneio do " + ownerName(alarm.owner);
+            if (result.candidates.length) {
+              setTimes(alarm, result.candidates[0].sec, alarm.capturedAt);
+              if (alarm.status === "active") {
+                toast("Alarme criado: " + alarm.name + " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
+              } else if (alarm.status === "ringing") {
+                toast("⚠ " + alarm.name + " já está dentro dos 5 minutos!");
+              } else if (alarm.status === "expired") {
+                toast(alarm.name + ": esse late register já fechou.");
+              }
+            } else {
+              alarm.sharedStatus = "needs";
+              refreshStatus(alarm);
+              toast("Não li o tempo de um print — digite no cartão dele para ativar.");
+            }
+          }).catch(function () {
+            alarm.sharedStatus = "needs";
+            if (/^Lendo print/.test(alarm.name)) alarm.name = "Torneio do " + ownerName(alarm.owner);
+            refreshStatus(alarm);
+            toast("Não consegui ler esse print — digite o tempo no cartão para ativar o alarme.");
+          }).then(function () {
+            // Publica o resultado para a sala (se o cartão não foi removido no meio)
+            if (findAlarm(alarm.id) === alarm) { touchAlarm(alarm); publishUpsert(alarm); }
+            render(); syncRinging();
+          });
+        }
+
+        function pumpQueue() {
+          if (ocrBusy) return;
+          var job = ocrQueue.shift();
+          if (!job) return;
+          ocrBusy = true;
+          processAlarm(job.alarm, job.blob).then(function () {
+            ocrBusy = false;
+            pumpQueue();
+          });
+        }
+        function addImageBlob(blob) {
+          if (!unlocked) return;
+          if (!blob || (blob.type && blob.type.indexOf("image") !== 0)) return;
+          ensureAudio();
+          var alarm = addAlarm({ status: "reading", capturedAt: Date.now() });
+          ocrQueue.push({ alarm: alarm, blob: blob });
+          pumpQueue();
+        }
+        function addImageFiles(files) {
+          var imgs = Array.prototype.slice.call(files || []).filter(function (f) {
+            return f.type && f.type.indexOf("image") === 0;
+          });
+          if (!imgs.length) { toast("Nenhuma imagem encontrada aí. Cole um print ou arraste arquivos de imagem."); return; }
+          imgs.forEach(addImageBlob);
+          if (imgs.length > 1) toast(imgs.length + " prints recebidos — lendo um por um e criando os alarmes.");
+        }
+
+        /* ================= entrada: colar / arrastar / escolher ================= */
+        document.addEventListener("paste", function (ev) {
+          var items = (ev.clipboardData && ev.clipboardData.items) || [];
+          var blobs = [];
+          for (var i = 0; i < items.length; i++) {
+            if (items[i].type && items[i].type.indexOf("image") === 0) {
+              var f = items[i].getAsFile();
+              if (f) blobs.push(f);
+            }
+          }
+          if (blobs.length) {
+            ev.preventDefault();
+            blobs.forEach(addImageBlob);
+            if (blobs.length > 1) toast(blobs.length + " prints colados — criando um alarme para cada um.");
+          }
+        });
+
+        var dragDepth = 0;
+        document.addEventListener("dragenter", function (ev) {
+          ev.preventDefault();
+          if (!unlocked) return;
+          dragDepth += 1;
+          document.body.classList.add("dragging");
+        });
+        document.addEventListener("dragover", function (ev) { ev.preventDefault(); });
+        document.addEventListener("dragleave", function () {
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (!dragDepth) document.body.classList.remove("dragging");
+        });
+        document.addEventListener("drop", function (ev) {
+          ev.preventDefault();
+          dragDepth = 0;
+          document.body.classList.remove("dragging");
+          if (ev.dataTransfer) addImageFiles(ev.dataTransfer.files);
+        });
+
+        var fileInput = document.getElementById("fileInput");
+        fileInput.addEventListener("change", function () {
+          addImageFiles(fileInput.files);
+          fileInput.value = "";
+        });
+        document.getElementById("dropzone").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fileInput.click(); }
+        });
+
+        /* ================= manual / toolbar ================= */
+        document.getElementById("manualForm").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          ensureAudio();
+          var name = document.getElementById("manualName").value.trim();
+          var sec = parseTypedDuration(document.getElementById("manualTime").value);
+          var err = document.getElementById("manualError");
+          if (sec == null || sec <= 0) {
+            err.textContent = "Não entendi esse tempo. Use 1:23:45 (h:mm:ss) ou 23:45 (mm:ss).";
+            return;
+          }
+          err.textContent = "";
+          var alarm = addAlarm({ name: name || null, remainingSec: sec, capturedAt: Date.now() });
+          document.getElementById("manualName").value = "";
+          document.getElementById("manualTime").value = "";
+          if (alarm.status === "ringing") toast("⚠ " + alarm.name + " já está dentro dos 5 minutos — alarme tocando agora!");
+          else if (alarm.status === "expired") toast(alarm.name + ": esse late register já fechou.");
+          else toast("Alarme criado e enviado para a sala: " + alarm.name + " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
+        });
+
+        document.getElementById("soundBtn").addEventListener("click", function () {
+          if (ensureAudio()) { ringPattern(); toast("Som ativado. É esse o toque do alarme."); }
+          else toast("Este navegador não liberou o som. Tente clicar de novo.");
+        });
+        document.getElementById("testBtn").addEventListener("click", function () {
+          ensureAudio();
+          ringPattern();
+        });
+        var notifyBtn = document.getElementById("notifyBtn");
+        function updateNotifyBtn() {
+          if (!("Notification" in window)) { notifyBtn.textContent = "Notificação não suportada aqui"; notifyBtn.disabled = true; return; }
+          if (Notification.permission === "granted") { notifyBtn.textContent = "✓ Notificação permitida"; notifyBtn.disabled = true; }
+          else if (Notification.permission === "denied") { notifyBtn.textContent = "Notificação bloqueada no navegador"; notifyBtn.disabled = true; }
+        }
+        notifyBtn.addEventListener("click", function () {
+          if (!("Notification" in window)) return;
+          Notification.requestPermission().then(function () {
+            updateNotifyBtn();
+            if (Notification.permission === "granted") toast("Notificação permitida — você também será avisado fora da aba.");
+          });
+        });
+        updateNotifyBtn();
+        updateSoundStatus();
+
+        document.getElementById("lightbox").addEventListener("click", function () {
+          this.classList.remove("open");
+        });
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key === "Escape") document.getElementById("lightbox").classList.remove("open");
+        });
+
+        /* ================= adiar pelo cartão do topo ================= */
+        document.getElementById("nextDoneBtn").addEventListener("click", function () {
+          var a = ringingId != null ? findAlarm(ringingId) : null;
+          if (a) {
+            a.localDone = true; a.status = "done"; render(); syncRinging();
+            toast("Marcado como feito só para você — para os outros ele continua.");
+          }
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-next-snooze]"), function (btn) {
+          btn.addEventListener("click", function () {
+            var a = ringingId != null ? findAlarm(ringingId) : null;
+            if (a) snoozeAlarm(a, +btn.getAttribute("data-next-snooze"));
+          });
+        });
+
+
+        /* ================= sala compartilhada (MQTT, sem banco) =================
+           Os três navegadores trocam mensagens ao vivo num tópico com código
+           difícil de adivinhar. Nada é retido no servidor: quem entra depois
+           recebe a lista de quem já está na sala; se todos fecharem, some.
+           Adicionar/editar/remover sincroniza; adiar e "já entrei" são locais. */
+        function touchAlarm(a) {
+          a.version = (a.version || 1) + 1;
+          a.updatedAt = Date.now();
+        }
+        function serializeAlarm(a) {
+          return {
+            id: a.id, name: a.name, owner: a.owner, capturedAt: a.capturedAt,
+            closeAt: a.closeAt, sharedStatus: a.sharedStatus,
+            candidates: (a.candidates || []).slice(0, 4).map(function (c) {
+              return { sec: c.sec, label: c.label, score: c.score };
+            }),
+            version: a.version, updatedAt: a.updatedAt
+          };
+        }
+        function publishUpsert(a) {
+          broadcast({ type: "upsert", by: currentUser ? currentUser.id : null, alarm: serializeAlarm(a) });
+        }
+        function broadcast(msg) {
+          msg.msgId = uid("m");
+          msg.from = sessionId;
+          msg.user = currentUser ? currentUser.id : null;
+          msg.ts = Date.now();
+          var payload = JSON.stringify(msg);
+          // Publica em todos os brokers conectados (dedupe por msgId na chegada):
+          // basta um broker em comum entre dois navegadores para sincronizar.
+          mqttClients.forEach(function (c) {
+            if (c.connected) { try { c.publish(ROOM_TOPIC, payload, { qos: 1 }); } catch (e) {} }
+          });
+        }
+        function sendPresence() { broadcast({ type: "presence" }); }
+        function sendState(to) {
+          broadcast({
+            type: "state", to: to || null,
+            alarms: alarms.map(serializeAlarm),
+            tombstones: Object.keys(tombstones).map(function (k) { return tombstones[k]; })
+          });
+        }
+
+        function validRecord(rec) {
+          if (!rec || typeof rec.id !== "string" || !USERS[rec.owner]) return false;
+          if (typeof rec.name !== "string" || !rec.name) return false;
+          if (["reading", "needs", "ready"].indexOf(rec.sharedStatus) === -1) return false;
+          if (rec.closeAt != null && (!isFinite(rec.closeAt) ||
+              rec.closeAt < Date.now() - 24 * 3600 * 1000 ||
+              rec.closeAt > Date.now() + 48 * 3600 * 1000)) return false;
+          return true;
+        }
+
+        // Aplica um torneio vindo da sala. Retorna "new", "changed" ou null.
+        function applyRemoteAlarm(rec, byUser, silent) {
+          if (!validRecord(rec)) return null;
+          var tomb = tombstones[rec.id];
+          if (tomb) {
+            if ((rec.version || 1) > (tomb.version || 1)) delete tombstones[rec.id];
+            else return null;
+          }
+          var existing = findAlarm(rec.id);
+          if (!existing) {
+            var alarm = {
+              id: rec.id, name: String(rec.name).slice(0, 120), nameFromOcr: false,
+              owner: rec.owner, thumb: null, status: "reading",
+              sharedStatus: rec.sharedStatus,
+              capturedAt: rec.capturedAt || Date.now(),
+              closeAt: rec.closeAt || null,
+              triggerAt: rec.closeAt ? rec.closeAt - WARN_MS : null,
+              remainingSec: null,
+              candidates: Array.isArray(rec.candidates) ? rec.candidates.slice(0, 4) : [],
+              ocrText: "", progress: 0, editing: false, rangAt: null,
+              snoozeCount: 0, localDone: false,
+              version: rec.version || 1, updatedAt: rec.updatedAt || Date.now()
+            };
+            alarms.push(alarm);
+            refreshStatus(alarm);
+            if (alarm.status === "ringing") { alarm.rangAt = Date.now(); notify(alarm); }
+            if (!silent) {
+              if (alarm.sharedStatus === "ready" && alarm.closeAt) {
+                toast(ownerName(alarm.owner) + " adicionou " + alarm.name +
+                      " — alarme às " + fmtClockShort(alarm.triggerAt) + ".");
+              } else if (alarm.sharedStatus === "needs") {
+                toast(ownerName(alarm.owner) + " adicionou um torneio sem tempo lido — confira o cartão.");
+              }
+            }
+            requestWakeLock();
+            return "new";
+          }
+          var recV = rec.version || 1, curV = existing.version || 1;
+          if (recV < curV || (recV === curV && (rec.updatedAt || 0) <= (existing.updatedAt || 0))) return null;
+          var closeChanged = (rec.closeAt || null) !== existing.closeAt;
+          var wasRinging = existing.status === "ringing";
+          existing.name = String(rec.name).slice(0, 120);
+          existing.owner = rec.owner;
+          existing.capturedAt = rec.capturedAt || existing.capturedAt;
+          existing.closeAt = rec.closeAt || null;
+          existing.sharedStatus = rec.sharedStatus;
+          existing.candidates = Array.isArray(rec.candidates) ? rec.candidates.slice(0, 4) : existing.candidates;
+          existing.version = recV;
+          existing.updatedAt = rec.updatedAt || Date.now();
+          if (closeChanged) {
+            // Horário novo vale para todos: zera adiar/feito locais
+            existing.triggerAt = existing.closeAt ? existing.closeAt - WARN_MS : null;
+            existing.snoozeCount = 0;
+            existing.localDone = false;
+          }
+          refreshStatus(existing);
+          if (existing.status === "ringing" && !wasRinging) { existing.rangAt = Date.now(); notify(existing); }
+          if (!silent && closeChanged && byUser && (!currentUser || byUser !== currentUser.id) && existing.closeAt) {
+            toast(ownerName(byUser) + " ajustou " + existing.name +
+                  " — fecha às " + fmtClockShort(existing.closeAt) + ".");
+          }
+          return "changed";
+        }
+
+        function applyRemoteRemove(msg, silent) {
+          if (!msg || typeof msg.id !== "string") return;
+          var existing = findAlarm(msg.id);
+          if (existing && (existing.version || 1) > (msg.version || 1)) {
+            // Edição mais nova que a remoção: o torneio fica e volta para a sala
+            publishUpsert(existing);
+            return;
+          }
+          tombstones[msg.id] = { id: msg.id, version: msg.version || 1,
+                                 deletedAt: msg.deletedAt || Date.now(), by: msg.by || null };
+          if (existing) {
+            alarms = alarms.filter(function (x) { return String(x.id) !== String(msg.id); });
+            if (!silent) {
+              toast((msg.by ? ownerName(msg.by) + " removeu " : "Removido da sala: ") + existing.name + ".");
+            }
+          }
+        }
+
+        function handleRoomMessage(msg) {
+          if (!msg || typeof msg !== "object" || msg.from === sessionId) return;
+          if (msg.msgId) {
+            if (seenMsgs[msg.msgId]) return;
+            seenMsgs[msg.msgId] = true;
+            seenOrder.push(msg.msgId);
+            if (seenOrder.length > 400) delete seenMsgs[seenOrder.shift()];
+          }
+          if (msg.user && USERS[msg.user] && msg.from) {
+            peers[msg.from] = { user: msg.user, lastSeen: Date.now() };
+          }
+          if (msg.type === "hello") {
+            // Quem acabou de entrar recebe a lista atual de quem já está na sala
+            sendPresence();
+            sendState(msg.from);
+            updatePresence();
+          } else if (msg.type === "presence") {
+            updatePresence();
+          } else if (msg.type === "bye") {
+            delete peers[msg.from];
+            updatePresence();
+          } else if (msg.type === "upsert") {
+            if (applyRemoteAlarm(msg.alarm, msg.by, false)) { render(); syncRinging(); }
+          } else if (msg.type === "remove") {
+            applyRemoteRemove(msg, false);
+            render(); syncRinging();
+          } else if (msg.type === "state") {
+            if (msg.to && msg.to !== sessionId) return;
+            var news = 0;
+            (msg.tombstones || []).forEach(function (t) {
+              applyRemoteRemove({ id: t.id, version: t.version, deletedAt: t.deletedAt, by: t.by }, true);
+            });
+            (msg.alarms || []).forEach(function (rec) {
+              if (applyRemoteAlarm(rec, null, true) === "new") news += 1;
+            });
+            render(); syncRinging();
+            if (news && msg.to === sessionId) {
+              toast("Lista da sala sincronizada: " + news + (news === 1 ? " torneio" : " torneios") + " já estava(m) lá.");
+            }
+          }
+        }
+
+        function updateRoomStatus() {
+          var el = document.getElementById("roomStatus");
+          if (!el) return;
+          if (brokersConnected > 0) {
+            el.classList.remove("off");
+            el.innerHTML = "Sala compartilhada: <b>conectada</b>";
+          } else if (roomStarted) {
+            el.classList.add("off");
+            el.innerHTML = "Sala compartilhada: <b>sem conexão — tentando reconectar</b> (seus alarmes locais continuam valendo)";
+          } else {
+            el.innerHTML = "Sala compartilhada: <b>conectando…</b>";
+          }
+        }
+        function updatePresence() {
+          var el = document.getElementById("presence");
+          if (!el) return;
+          var now = Date.now();
+          var online = {};
+          if (currentUser) online[currentUser.id] = true;
+          Object.keys(peers).forEach(function (sid) {
+            if (now - peers[sid].lastSeen < 45000) online[peers[sid].user] = true;
+          });
+          el.innerHTML = ["felipe", "rafa", "tiago"].map(function (id) {
+            var isOnline = !!online[id];
+            return '<span class="presence-chip owner-' + id + (isOnline ? " online" : "") + '">' +
+              '<span class="dot"></span>' + USERS[id].name +
+              (currentUser && currentUser.id === id ? " (você)" : "") +
+              " · " + (isOnline ? "online" : "fora") + "</span>";
+          }).join("");
+        }
+
+        function connectRoom() {
+          if (roomStarted || !currentUser) return;
+          roomStarted = true;
+          updateRoomStatus();
+          updatePresence();
+          if (typeof mqtt === "undefined") {
+            var el = document.getElementById("roomStatus");
+            if (el) {
+              el.classList.add("off");
+              el.innerHTML = "Sala compartilhada: <b>não carregou</b> — recarregue a página para sincronizar com os outros";
+            }
+            return;
+          }
+          BROKERS.forEach(function (url) {
+            var client;
+            try {
+              client = mqtt.connect(url, {
+                clientId: "alarme-" + sessionId + "-" + Math.random().toString(36).slice(2, 8),
+                clean: true, connectTimeout: 8000, reconnectPeriod: 4000, keepalive: 30
+              });
+            } catch (e) { return; }
+            mqttClients.push(client);
+            client.on("connect", function () {
+              if (!client._counted) { client._counted = true; brokersConnected += 1; }
+              updateRoomStatus();
+              client.subscribe(ROOM_TOPIC, { qos: 1 });
+              broadcast({ type: "hello" });
+              sendPresence();
+              // Reenvia o estado local (cobre adições feitas sem conexão)
+              if (alarms.length || Object.keys(tombstones).length) sendState(null);
+            });
+            client.on("message", function (topic, payload) {
+              if (topic !== ROOM_TOPIC) return;
+              var msg;
+              try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
+              handleRoomMessage(msg);
+            });
+            client.on("close", function () {
+              if (client._counted) { client._counted = false; brokersConnected = Math.max(0, brokersConnected - 1); }
+              updateRoomStatus();
+            });
+            client.on("error", function () { /* outro broker cobre; reconnect tenta de novo */ });
+          });
+          setInterval(function () {
+            if (!currentUser) return;
+            sendPresence();
+            var now = Date.now(), pruned = false;
+            Object.keys(peers).forEach(function (sid) {
+              if (now - peers[sid].lastSeen > 45000) { delete peers[sid]; pruned = true; }
+            });
+            updatePresence();
+            if (pruned) updateRoomStatus();
+          }, 15000);
+          window.addEventListener("beforeunload", function () {
+            broadcast({ type: "bye" });
+          });
+        }
+
+        /* ================= tela de senha ================= */
+        function fallbackHash(s) {
+          var h = 5381;
+          for (var i = 0; i < s.length; i++) h = ((h * 33) + s.charCodeAt(i)) >>> 0;
+          return h;
+        }
+        // Retorna o id do usuário da senha, ou null se a senha não confere.
+        function checkPassword(value) {
+          var candidate = String(value || "").trim().toLowerCase();
+          if (!candidate) return Promise.resolve(null);
+          if (window.crypto && crypto.subtle && window.TextEncoder) {
+            return crypto.subtle.digest("SHA-256", new TextEncoder().encode(candidate)).then(function (buf) {
+              var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) {
+                return ("0" + b.toString(16)).slice(-2);
+              }).join("");
+              return HASH_USER[hex] || null;
+            }).catch(function () {
+              return FALLBACK_USER[fallbackHash(candidate)] || null;
+            });
+          }
+          return Promise.resolve(FALLBACK_USER[fallbackHash(candidate)] || null);
+        }
+        function unlockApp(userId) {
+          currentUser = USERS[userId];
+          unlocked = true;
+          document.body.classList.remove("locked");
+          var main = document.getElementById("appMain");
+          main.removeAttribute("aria-hidden");
+          main.removeAttribute("inert");
+          document.getElementById("gatePassword").value = "";
+          render();
+          updatePresence();
+          connectRoom();
+        }
+        document.getElementById("gateForm").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var input = document.getElementById("gatePassword");
+          var error = document.getElementById("gateError");
+          var btn = document.getElementById("gateBtn");
+          btn.disabled = true;
+          checkPassword(input.value).then(function (userId) {
+            btn.disabled = false;
+            if (userId) {
+              error.textContent = "";
+              unlockApp(userId);
+              toast("Bem-vindo, " + USERS[userId].name + " — você entrou na sala compartilhada.");
+            } else {
+              error.textContent = "Senha incorreta. Tente de novo.";
+              var card = document.getElementById("gateCard");
+              card.classList.remove("shake");
+              void card.offsetWidth;
+              card.classList.add("shake");
+              input.select();
+            }
+          });
+        });
+        setTimeout(function () {
+          var input = document.getElementById("gatePassword");
+          if (input && !unlocked) input.focus();
+        }, 60);
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
