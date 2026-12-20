@@ -69,7 +69,7 @@
         letter-spacing: -.025em;
         font-weight: 800;
       }
-      .topbar { display: grid; gap: 10px; }
+      .topbar { display: grid; gap: 8px; }
       .next-card {
         position: relative; overflow: hidden;
         background: linear-gradient(155deg, #17603a, var(--felt-deep) 72%);
@@ -100,8 +100,19 @@
       @keyframes pulse { 50% { filter: brightness(1.3); } }
       @media (prefers-reduced-motion: reduce) { .next-card.ringing, .card.ringing { animation: none; } }
 
-      /* ---------- controles ---------- */
-      .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      /* ---------- controles: som/notificação discretos no topo direito ---------- */
+      .toolbar {
+        display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+        justify-content: flex-end;
+      }
+      .toolbar .btn {
+        padding: 4px 12px; min-height: 34px; font-size: .8rem; font-weight: 700;
+      }
+      .toolbar .btn.primary.is-on {
+        background: rgba(74, 222, 128, .14); border-color: rgba(74, 222, 128, .55);
+        color: var(--ok);
+      }
+      .toolbar .pill { font-size: .78rem; }
       .btn {
         border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
         border-radius: 999px; padding: 9px 19px; font-weight: 700; font-size: .93rem;
@@ -121,8 +132,8 @@
       .pill { font-size: .87rem; color: var(--muted); font-weight: 600; }
       .pill b { color: var(--ok); }
 
-      /* ---------- layout principal ---------- */
-      .grid { display: grid; grid-template-columns: 402px 1fr; gap: 24px; margin-top: 22px; align-items: start; }
+      /* ---------- layout principal: lista primeiro, colar print no rodapé ---------- */
+      .grid { display: grid; grid-template-columns: 1fr; gap: 22px; margin-top: 18px; align-items: start; }
       .panel {
         background: linear-gradient(180deg, var(--panel-2), var(--panel));
         border: 1px solid var(--line);
@@ -131,17 +142,32 @@
       .panel h2 { margin: 0 0 7px; font-size: 1.22rem; letter-spacing: -.015em; font-weight: 800; }
       .panel .hint { margin: 0 0 18px; color: var(--muted); font-size: .93rem; line-height: 1.55; }
 
+      /* Rodapé discreto da aba de alarmes: fora do caminho, sem ocupar o topo.
+         Colar com Ctrl+V continua valendo na página inteira. */
+      .paste-footer {
+        padding: 16px 18px 18px; box-shadow: none;
+        background: rgba(16, 27, 19, .55);
+        border-style: dashed; border-color: #2c4434;
+      }
+      .paste-footer h2 { font-size: 1rem; color: var(--muted); margin: 0; }
+      .paste-footer .hint { margin: 4px 0 0; font-size: .87rem; max-width: 72ch; }
+      .paste-footer .hint b { color: var(--ink); }
+      .paste-body {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+        margin-top: 14px; align-items: start;
+      }
+
       .dropzone {
-        border: 2.5px dashed #36503f; border-radius: 16px;
-        padding: 38px 18px; text-align: center;
+        border: 2px dashed #36503f; border-radius: 14px;
+        padding: 20px 16px; text-align: center;
         background:
-          radial-gradient(420px 200px at 50% -30%, rgba(20, 83, 45, .5), transparent 70%),
+          radial-gradient(420px 200px at 50% -30%, rgba(20, 83, 45, .45), transparent 70%),
           var(--panel);
         transition: border-color .15s, background .15s; cursor: pointer; display: block;
       }
       .dropzone:hover, .dropzone:focus-visible { border-color: var(--gold); outline: none; }
-      .dropzone .big { font-size: 1.28rem; font-weight: 800; margin-bottom: 7px; letter-spacing: -.01em; }
-      .dropzone .small { color: var(--muted); font-size: .93rem; line-height: 1.55; }
+      .dropzone .big { font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; letter-spacing: -.01em; }
+      .dropzone .small { color: var(--muted); font-size: .86rem; line-height: 1.5; }
       kbd {
         font-family: "IBM Plex Mono", monospace; font-size: .85em; font-weight: 700;
         background: var(--panel-3); border: 1px solid var(--line); border-bottom-width: 3px;
@@ -157,18 +183,20 @@
       }
       body.dragging .drag-overlay { display: flex; }
 
-      .steps { margin: 20px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-      .steps li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); font-size: .94rem; line-height: 1.5; }
-      .steps .n {
-        flex: 0 0 auto; width: 27px; height: 27px; border-radius: 50%;
-        background: var(--felt); color: var(--gold); font-weight: 800; font-size: .86rem;
-        border: 1px solid rgba(232,179,75,.5);
-        display: grid; place-items: center; margin-top: 1px;
+      /* Manual recolhido no rodapé: abre só quando precisa. */
+      .manual-details {
+        border: 1px solid var(--line); border-radius: 14px;
+        background: var(--panel); padding: 4px 16px;
       }
-      .steps b { color: var(--ink); }
-
-      .manual { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 20px; }
-      .manual h3 { margin: 0 0 5px; font-size: 1.04rem; font-weight: 800; }
+      .manual-details summary {
+        cursor: pointer; font-weight: 800; font-size: .93rem; color: var(--muted);
+        min-height: 48px; display: flex; align-items: center; list-style: none;
+      }
+      .manual-details summary::-webkit-details-marker { display: none; }
+      .manual-details summary::after { content: "+"; margin-left: auto; font-size: 1.15rem; color: var(--gold); }
+      .manual-details[open] summary::after { content: "−"; }
+      .manual-details summary:hover { color: var(--ink); }
+      .manual { border-top: 1px solid var(--line); padding: 16px 0 14px; }
       .manual p { margin: 0 0 14px; color: var(--muted); font-size: .89rem; line-height: 1.55; }
       .field { display: grid; gap: 6px; margin-bottom: 12px; }
       .field label { font-size: .82rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
@@ -184,7 +212,7 @@
       .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
       .list-head h2 { margin: 0; font-size: 1.38rem; font-weight: 800; letter-spacing: -.015em; }
       .list-meta { color: var(--muted); font-size: .9rem; font-weight: 600; }
-      .cards { display: grid; gap: 16px; margin-top: 17px; }
+      .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 15px; align-items: start; }
       .empty {
         border: 1.5px dashed var(--line); border-radius: var(--radius);
         padding: 44px 24px; text-align: center; color: var(--muted); line-height: 1.65;
@@ -387,32 +415,58 @@
         border-radius: 999px; padding: 4px 13px; font-size: .79rem; font-weight: 800;
       }
       .owner-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: 0 0 auto; }
+      /* Cabeçalho da sala: status + presença à esquerda, subtotal à direita,
+         ajuda discreta embaixo. */
       .room-bar {
-        display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px;
-        background: rgba(16, 27, 19, .7); border: 1px solid var(--line);
-        border-radius: 16px; padding: 13px 17px;
+        display: grid; align-items: center; gap: 7px 22px;
+        grid-template-columns: auto minmax(0, 1fr) 330px;
+        grid-template-areas:
+          "status presence subtotal"
+          "note note subtotal";
+        background: linear-gradient(180deg, rgba(22, 36, 26, .85), rgba(16, 27, 19, .7));
+        border: 1px solid var(--line);
+        border-radius: 18px; padding: 14px 18px;
       }
-      .room-status { font-size: .9rem; font-weight: 700; color: var(--muted); }
+      .room-status {
+        grid-area: status; display: inline-flex; align-items: center; gap: 8px;
+        font-size: .92rem; font-weight: 700; color: var(--muted); white-space: nowrap;
+      }
+      .room-status::before {
+        content: ""; width: 9px; height: 9px; border-radius: 50%;
+        background: var(--ok); box-shadow: 0 0 0 4px rgba(74, 222, 128, .16); flex: 0 0 auto;
+      }
       .room-status b { color: var(--ok); }
+      .room-status.off::before { background: var(--red); box-shadow: 0 0 0 4px rgba(255, 122, 110, .16); }
       .room-status.off b { color: var(--red); }
-      .presence { display: inline-flex; flex-wrap: wrap; gap: 7px; }
+      .presence { grid-area: presence; display: inline-flex; flex-wrap: wrap; gap: 7px; }
       .presence-chip {
         display: inline-flex; align-items: center; gap: 7px;
-        border: 1px solid var(--line); background: var(--panel); color: var(--muted);
-        border-radius: 999px; padding: 5px 13px; font-size: .84rem; font-weight: 700;
+        border: 1px solid var(--line); background: rgba(7, 13, 10, .45); color: var(--muted);
+        border-radius: 999px; padding: 4px 12px; font-size: .83rem; font-weight: 700;
+        opacity: .72;
       }
-      .presence-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--owner, var(--muted)); opacity: .28; flex: 0 0 auto; }
-      .presence-chip.online { color: var(--ink); border-color: var(--owner, var(--line)); box-shadow: inset 0 0 0 1px var(--owner, transparent); }
-      .presence-chip.online .dot { opacity: 1; }
-      .room-note { color: var(--muted); font-size: .86rem; line-height: 1.5; flex: 1 1 260px; }
+      .presence-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--owner, var(--muted)); opacity: .3; flex: 0 0 auto; }
+      .presence-chip.online {
+        color: var(--ink); opacity: 1;
+        border-color: var(--owner, var(--line));
+        box-shadow: inset 0 0 0 1px var(--owner, transparent);
+        background: rgba(7, 13, 10, .25);
+      }
+      .presence-chip.online .dot { opacity: 1; box-shadow: 0 0 8px var(--owner, transparent); }
+      .room-note {
+        grid-area: note; color: var(--muted); font-size: .84rem; line-height: 1.5;
+        max-width: 62ch;
+      }
+      .room-note b { color: var(--ink); }
       /* Subtotal em três linhas: total = não registrado + já registrado.
          Tocou o alarme, o valor migra sozinho para "já registrado" e o
          total não muda — remover o cartão depois também não muda nada. */
       .subtotal {
-        flex: 1 1 270px; max-width: 360px;
-        background: linear-gradient(180deg, rgba(232,179,75,.2), rgba(232,179,75,.08));
-        border: 1.5px solid var(--gold); color: var(--ink);
-        border-radius: 16px; padding: 11px 16px 9px;
+        grid-area: subtotal; align-self: stretch;
+        display: flex; flex-direction: column; justify-content: center;
+        background: linear-gradient(180deg, rgba(232,179,75,.18), rgba(232,179,75,.07));
+        border: 1.5px solid rgba(232,179,75,.75); color: var(--ink);
+        border-radius: 15px; padding: 10px 16px 8px;
         font-size: .92rem; font-weight: 700;
       }
       .subtotal-row {
@@ -433,8 +487,8 @@
       .subtotal-row.st-registered .st-dot { background: var(--ok); }
       .subtotal-row.st-registered b { color: var(--ok); }
       .subtotal .subtotal-detail {
-        display: block; margin-top: 6px;
-        font-size: .78rem; font-weight: 600; color: var(--muted); line-height: 1.45;
+        display: block; margin-top: 5px;
+        font-size: .75rem; font-weight: 600; color: var(--muted); line-height: 1.4;
       }
 
 
@@ -542,60 +596,89 @@
         outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold-2);
       }
       .grade-day {
-        margin: 26px 0 12px; font-size: .82rem; font-weight: 900;
+        margin: 22px 0 10px; font-size: .82rem; font-weight: 900;
         letter-spacing: .14em; text-transform: uppercase; color: var(--gold);
         display: flex; align-items: center; gap: 14px;
       }
       .grade-day::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-      .grade-list { display: grid; gap: 11px; }
+      /* Grade compacta: 3 torneios por linha, cartões alinhados e com os
+         botões sempre no pé do cartão, mesmo com nomes de tamanhos diferentes. */
+      .grade-list {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px; align-items: stretch;
+      }
       .grade-row {
         background: linear-gradient(180deg, var(--panel-2), var(--panel));
-        border: 1px solid var(--line); border-radius: 16px;
-        padding: 15px 17px; display: grid;
-        grid-template-columns: 118px 1fr auto; gap: 8px 20px; align-items: center;
-        box-shadow: 0 10px 26px rgba(0,0,0,.35);
+        border: 1px solid var(--line); border-radius: 15px;
+        padding: 13px 14px; display: flex; flex-direction: column; gap: 10px;
+        box-shadow: 0 8px 20px rgba(0,0,0,.32);
+        transition: border-color .15s;
       }
-      .grade-row.selected { border-color: rgba(232,179,75,.55); }
-      .grade-times { display: grid; gap: 3px; }
-      .grade-start {
-        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
-        font-size: 1.55rem; font-weight: 700; line-height: 1.1; color: #fff;
+      .grade-row:hover { border-color: #36503f; }
+      .grade-row.selected {
+        border-color: rgba(232,179,75,.65);
+        box-shadow: inset 0 0 0 1px rgba(232,179,75,.35), 0 8px 20px rgba(0,0,0,.32);
       }
-      .grade-start .tz { font-size: .72rem; color: var(--muted); font-weight: 700; letter-spacing: .06em; }
-      .grade-mlr-time { font-size: .84rem; color: var(--muted); font-weight: 600; line-height: 1.45; }
-      .grade-mlr-time b { color: var(--gold); font-family: "IBM Plex Mono", monospace; }
       .grade-main { min-width: 0; display: grid; gap: 8px; }
       .grade-name {
-        font-weight: 800; font-size: 1.14rem; letter-spacing: -.01em;
-        word-break: break-word; line-height: 1.25;
+        font-weight: 800; font-size: 1rem; letter-spacing: -.01em;
+        word-break: break-word; line-height: 1.3; min-height: 2.6em;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        overflow: hidden;
       }
       .grade-name .hash { color: var(--orange-2); }
-      .grade-chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+      .grade-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
       .g-chip {
-        display: inline-flex; align-items: baseline; gap: 6px;
+        display: inline-flex; align-items: baseline; gap: 5px;
         border: 1px solid var(--line); background: var(--panel);
-        border-radius: 999px; padding: 3px 12px;
-        font-size: .8rem; font-weight: 700; color: var(--muted);
+        border-radius: 999px; padding: 2px 9px;
+        font-size: .76rem; font-weight: 700; color: var(--muted); line-height: 1.45;
       }
       .g-chip .v { color: var(--ink); font-family: "IBM Plex Mono", monospace; font-weight: 700; }
+      .g-chip.buyin { border-color: rgba(232,179,75,.45); }
       .g-chip.buyin .v { color: #ffd97a; }
       .g-chip.gtd { border-color: rgba(232,179,75,.6); color: var(--gold); }
-      .g-chip.gtd .v { color: #ffd97a; font-size: .95rem; }
+      .g-chip.gtd .v { color: #ffd97a; font-size: .88rem; }
       .g-chip.live { color: var(--ok); border-color: rgba(74,222,128,.5); }
-      .grade-actions { display: flex; flex-direction: column; gap: 8px; min-width: 168px; }
+      .grade-times {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        background: rgba(0, 0, 0, .24); border: 1px solid var(--line);
+        border-radius: 11px; padding: 8px 12px;
+      }
+      .gt-box { display: grid; gap: 1px; min-width: 0; }
+      .gt-box.gt-mlr { text-align: right; }
+      .gt-label {
+        font-size: .66rem; font-weight: 800; letter-spacing: .1em;
+        text-transform: uppercase; color: var(--muted);
+      }
+      .gt-box.gt-mlr .gt-label { color: var(--gold); }
+      .grade-start {
+        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+        font-size: 1.22rem; font-weight: 700; line-height: 1.15; color: #fff;
+      }
+      .grade-start .tz { font-size: .64rem; color: var(--muted); font-weight: 700; letter-spacing: .06em; }
+      .grade-mlr-time {
+        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+        font-size: 1.22rem; font-weight: 700; line-height: 1.15;
+      }
+      .grade-mlr-time b { color: var(--gold); }
+      .grade-actions {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        margin-top: auto;
+      }
       .grade-btn {
         border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
-        border-radius: 12px; padding: 9px 14px; font-weight: 800; font-size: .92rem;
-        display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        min-height: 46px; text-align: left; transition: border-color .15s, background .15s;
+        border-radius: 11px; padding: 8px 10px; font-weight: 800; font-size: .87rem;
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        min-height: 54px; text-align: left; transition: border-color .15s, background .15s;
       }
-      .grade-btn .sub { display: block; font-size: .74rem; font-weight: 600; color: var(--muted); margin-top: 1px; }
+      .grade-btn .sub { display: block; font-size: .7rem; font-weight: 600; color: var(--muted); margin-top: 1px; line-height: 1.35; }
       .grade-btn:hover:not(:disabled) { border-color: var(--gold); }
       .grade-btn:disabled { opacity: .45; cursor: default; }
       .grade-btn .check {
-        flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+        flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%;
         border: 2px solid var(--line); display: grid; place-items: center;
-        font-size: .8rem; font-weight: 900; color: transparent;
+        font-size: .72rem; font-weight: 900; color: transparent;
       }
       .grade-btn.on-mlr {
         background: linear-gradient(180deg, rgba(232,179,75,.28), rgba(232,179,75,.14));
@@ -618,9 +701,22 @@
       .grade-error .btn { margin-top: 16px; }
       .grade-loading { display: flex; align-items: center; gap: 13px; margin-top: 22px; color: var(--muted); font-weight: 700; }
 
+      @media (max-width: 1020px) {
+        .grade-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
       @media (max-width: 920px) {
-        .grid { grid-template-columns: 1fr; }
-        .wrap { padding: 16px 15px 48px; }
+        .cards { grid-template-columns: 1fr; }
+        .paste-body { grid-template-columns: 1fr; }
+        .room-bar {
+          grid-template-columns: 1fr;
+          grid-template-areas: "status" "presence" "subtotal" "note";
+          gap: 9px; padding: 13px 15px;
+        }
+        .wrap { padding: 14px 15px 48px; }
+      }
+      @media (max-width: 640px) {
+        .grade-list { grid-template-columns: 1fr; }
+        .grade-name { min-height: 0; }
       }
       @media (max-width: 540px) {
         .card { grid-template-columns: 76px 1fr; gap: 13px; padding: 15px; }
@@ -634,10 +730,8 @@
         .panel { padding: 20px 17px; }
         .tabs { width: 100%; }
         .tab-btn { flex: 1; justify-content: center; padding: 10px 10px; }
-        .grade-row { grid-template-columns: 92px 1fr; padding: 14px; }
-        .grade-actions { grid-column: 1 / -1; flex-direction: row; min-width: 0; }
-        .grade-actions .grade-btn { flex: 1; }
-        .grade-start { font-size: 1.3rem; }
+        .paste-footer { padding: 14px 15px 16px; }
+        .toolbar .pill { flex-basis: 100%; text-align: right; }
       }
     </style>
   </head>
@@ -664,6 +758,12 @@
 
     <main class="wrap" id="appMain" aria-hidden="true" inert>
       <header class="topbar">
+        <div class="toolbar">
+          <button class="btn primary small" id="soundBtn" type="button">Ativar som do alarme</button>
+          <button class="btn small" id="testBtn" type="button">Testar som</button>
+          <button class="btn small" id="notifyBtn" type="button">Permitir notificação</button>
+          <span class="pill" id="soundStatus">Som desligado — ative para o alarme tocar.</span>
+        </div>
         <div class="room-bar" aria-live="polite">
           <span class="room-status" id="roomStatus">Sala compartilhada: <b>conectando…</b></span>
           <span class="presence" id="presence"></span>
@@ -671,15 +771,9 @@
             <div class="subtotal-row st-total"><span class="st-label">Total</span><b>R$ 0</b></div>
             <div class="subtotal-row st-pending"><span class="st-label"><span class="st-dot"></span>Não registrado</span><b>R$ 0</b></div>
             <div class="subtotal-row st-registered"><span class="st-label"><span class="st-dot"></span>Já registrado</span><b>R$ 0</b></div>
-            <span class="subtotal-detail">Tocou o alarme → passa para já registrado, total mantido. Remover depois não muda; remover antes tira da conta. Plus conta 2x.</span>
+            <span class="subtotal-detail">Tocou → já registrado, total mantido · Plus conta 2x</span>
           </div>
-          <span class="room-note">Adicionar vale para todos; remover e adiar, só para você. Mantenha a aba aberta — se os 3 fecharem, a lista some.</span>
-        </div>
-        <div class="toolbar">
-          <button class="btn primary small" id="soundBtn" type="button">Ativar som do alarme</button>
-          <button class="btn small" id="testBtn" type="button">Testar som</button>
-          <button class="btn small" id="notifyBtn" type="button">Permitir notificação</button>
-          <span class="pill" id="soundStatus">Som ainda não ativado — clique no botão para o alarme poder tocar.</span>
+          <span class="room-note"><b>Adicionar vale para todos;</b> remover e adiar, só para você. Mantenha a aba aberta — se os 3 fecharem, a lista some.</span>
         </div>
       </header>
 
@@ -743,24 +837,35 @@
         </div>
       </div>
       <div class="grid">
-        <section class="panel" aria-label="Adicionar alarmes">
-          <h2>Adicionar torneios</h2>
-          <p class="hint">Um print por torneio, mostrando a faixa laranja, o buy-in e o GTD. Pode colar vários em sequência ou arrastar vários arquivos de uma vez — cada um entra na lista compartilhada, com a sua cor, sem apagar os dos outros.</p>
+        <section aria-label="Alarmes">
+          <div class="list-head">
+            <h2>Alarmes da sala</h2>
+            <span class="list-meta" id="listMeta">Nenhum torneio na lista</span>
+          </div>
+          <div class="cards" id="cards"></div>
+          <div class="empty" id="emptyState">
+            <div class="big" id="emptyTitle">Nenhum alarme ainda</div>
+            <span id="emptyBody">Marque um torneio na aba <b>Torneios do dia</b> ou cole um print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> em qualquer lugar da página — ele aparece aqui e na tela dos outros dois, já com o horário do aviso calculado.<br />
+            A lista é temporária: se os três fecharem a aba, ela some.</span>
+          </div>
+        </section>
 
-          <label class="dropzone" id="dropzone" for="fileInput" tabindex="0" role="button" aria-label="Selecionar prints dos torneios">
-            <div class="big">Cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
-            <div class="small">ou arraste os prints para esta página,<br />ou clique para escolher os arquivos</div>
-          </label>
-          <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        <footer class="panel paste-footer" aria-label="Adicionar alarmes por print">
+          <h2>Adicionar por print</h2>
+          <p class="hint">Cole com <kbd>Ctrl</kbd> + <kbd>V</kbd> <b>em qualquer lugar da página</b> — não precisa descer até aqui. Um print por torneio, mostrando a <b>faixa laranja</b>, o <b>buy-in</b>, o <b>GTD</b> e <b>quanto falta</b> para fechar; o alarme toca <b>5 minutos antes</b> e entra na lista dos três, com a sua cor.</p>
 
-          <ol class="steps">
-            <li><span class="n">1</span><span>Abra o lobby do torneio e tire o print mostrando a <b>faixa laranja com o nome</b>, o <b>buy-in</b>, o <b>GTD</b> e <b>quanto falta</b> para o late register fechar.</span></li>
-            <li><span class="n">2</span><span>Cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd>. Repita para cada torneio da grade.</span></li>
-            <li><span class="n">3</span><span>Confira cada cartão — título <b>nome + buy-in</b> (ex.: <b>FS PLUS 5</b>), <b>GTD</b> em destaque e o tempo lido. O alarme toca <b>5 minutos antes</b> do fechamento.</span></li>
-          </ol>
+          <div class="paste-body">
+          <div>
+            <label class="dropzone" id="dropzone" for="fileInput" tabindex="0" role="button" aria-label="Selecionar prints dos torneios">
+              <div class="big">Cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
+              <div class="small">ou arraste os prints para esta página, ou clique para escolher os arquivos</div>
+            </label>
+            <input type="file" id="fileInput" accept="image/*" multiple hidden />
+          </div>
 
-          <div class="manual">
-            <h3>Sem print? Adicione na mão</h3>
+          <details class="manual-details">
+            <summary>Sem print? Adicionar na mão</summary>
+            <div class="manual">
             <p>Digite quanto tempo falta para o late register fechar, do jeito que aparece no lobby.</p>
             <form id="manualForm">
               <div class="field">
@@ -786,22 +891,11 @@
               <div class="form-error" id="manualError" role="alert"></div>
               <button class="btn primary" type="submit" style="width:100%; justify-content:center;">Adicionar alarme</button>
             </form>
+            </div>
+          </details>
           </div>
-        </section>
+        </footer>
 
-        <section aria-label="Alarmes">
-          <div class="list-head">
-            <h2>Alarmes da sala</h2>
-            <span class="list-meta" id="listMeta">Nenhum torneio na lista</span>
-          </div>
-          <div class="cards" id="cards"></div>
-          <div class="empty" id="emptyState">
-            <div class="big" id="emptyTitle">Nenhum alarme ainda</div>
-            <span id="emptyBody">Cole o primeiro print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> e ele aparece aqui<br />
-            e na tela dos outros dois, já com o horário do aviso calculado.<br />
-            A lista é temporária: se os três fecharem a aba, ela some.</span>
-          </div>
-        </section>
       </div>
       </div>
     </main>
@@ -1514,11 +1608,13 @@
           var el = document.getElementById("soundStatus");
           var btn = document.getElementById("soundBtn");
           if (soundOn) {
-            el.innerHTML = "Som <b>ativado</b> — o alarme vai tocar nesta aba.";
+            el.innerHTML = "Som <b>ativado</b> — toca nesta aba.";
             btn.textContent = "Som ativado";
+            btn.classList.add("is-on");
           } else {
-            el.textContent = "Som ainda não ativado — clique no botão para o alarme poder tocar.";
+            el.textContent = "Som desligado — ative para o alarme tocar.";
             btn.textContent = "Ativar som do alarme";
+            btn.classList.remove("is-on");
           }
         }
         function beep(freq, start, dur) {
@@ -1877,8 +1973,7 @@
                 " na lista dos outros.<br />Se o mesmo torneio for adicionado de novo, ele volta a aparecer aqui.";
             } else {
               emptyTitle.textContent = "Nenhum alarme ainda";
-              emptyBody.innerHTML = "Cole o primeiro print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> e ele aparece aqui<br />" +
-                "e na tela dos outros dois, já com o horário do aviso calculado.<br />" +
+              emptyBody.innerHTML = "Marque um torneio na aba <b>Torneios do dia</b> ou cole um print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> em qualquer lugar da página — ele aparece aqui e na tela dos outros dois, já com o horário do aviso calculado.<br />" +
                 "A lista é temporária: se os três fecharem a aba, ela some.";
             }
           }
@@ -2027,10 +2122,9 @@
             '<div class="subtotal-row st-registered"><span class="st-label">' +
               '<span class="st-dot"></span>Já registrado' + countLabel(counts.registered) +
               "</span><b>" + fmtMoney(sums.registered) + "</b></div>" +
-            '<span class="subtotal-detail">Tocou o alarme → passa para já registrado, ' +
-              "total mantido. Remover depois não muda; remover antes tira da conta. " +
+            '<span class="subtotal-detail">Tocou → já registrado, total mantido · ' +
               "Plus conta 2x" + (addons ? " (addons Plus: " + fmtMoney(addons) + ")" : "") +
-              ".</span>";
+              "</span>";
         }
         function findAlarm(id) {
           for (var i = 0; i < alarms.length; i++) if (String(alarms[i].id) === String(id)) return alarms[i];
@@ -2266,8 +2360,8 @@
             document.getElementById("nextName").textContent = visible.length ? "Nenhum alarme ativo" : "Nenhum alarme ativo ainda";
             document.getElementById("nextCount").textContent = "--:--:--";
             document.getElementById("nextSub").textContent = visible.length
-              ? "Cole outro print para adicionar o próximo torneio."
-              : "Cole o primeiro print para começar.";
+              ? "Marque outro torneio na grade ou cole outro print."
+              : "Marque um torneio na grade ou cole um print para começar.";
           }
         }
         setInterval(function () { tick(false); }, 250);
@@ -3145,9 +3239,9 @@
             ? "✓ marcado · toca " + fmtBrasilia(existing.triggerAt || triggerAt)
             : passed
               ? (kind === "early"
-                  ? "já começou " + fmtBrasilia(t.start) + " · toque p/ saber"
-                  : "late fechou " + fmtBrasilia(t.late) + " · toque p/ saber")
-              : "toca " + info.warnMin + " min antes · " + fmtBrasilia(triggerAt);
+                  ? "já começou " + fmtBrasilia(t.start)
+                  : "late fechou " + fmtBrasilia(t.late))
+              : "toca às " + fmtBrasilia(triggerAt);
           var by = "";
           if (existing && existing.owner) {
             by = '<span class="by owner-' + esc(existing.owner) + '"><span class="dot"></span>' +
@@ -3193,13 +3287,15 @@
           }
           var displayName = t.name.replace(/^#/, "");
           return '<article class="grade-row' + (selected ? " selected" : "") + '">' +
-            '<div class="grade-times">' +
-              '<div class="grade-start">' + fmtBrasilia(t.start) + ' <span class="tz">BRT</span></div>' +
-              '<div class="grade-mlr-time">MLR fecha <b>' + fmtBrasilia(t.late) + "</b></div>" +
-            "</div>" +
             '<div class="grade-main">' +
               '<div class="grade-name"><span class="hash">#</span>' + esc(displayName) + "</div>" +
               '<div class="grade-chips">' + chips + "</div>" +
+            "</div>" +
+            '<div class="grade-times">' +
+              '<div class="gt-box"><span class="gt-label">Início</span>' +
+                '<span class="grade-start">' + fmtBrasilia(t.start) + ' <span class="tz">BRT</span></span></div>' +
+              '<div class="gt-box gt-mlr"><span class="gt-label">MLR fecha</span>' +
+                '<span class="grade-mlr-time"><b>' + fmtBrasilia(t.late) + "</b></span></div>" +
             "</div>" +
             '<div class="grade-actions">' +
               gradeButtonHtml(t, "mlr") + gradeButtonHtml(t, "early") +
