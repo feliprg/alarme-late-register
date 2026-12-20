@@ -100,19 +100,25 @@
       @keyframes pulse { 50% { filter: brightness(1.3); } }
       @media (prefers-reduced-motion: reduce) { .next-card.ringing, .card.ringing { animation: none; } }
 
-      /* ---------- controles: som/notificação discretos no topo direito ---------- */
+      /* ---------- topo em uma linha: sala + presença à esquerda,
+         som/notificação discretos no canto direito ---------- */
+      .top-line {
+        display: flex; flex-wrap: wrap; align-items: center;
+        gap: 7px 14px; min-width: 0;
+      }
       .toolbar {
         display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-        justify-content: flex-end;
+        justify-content: flex-end; margin-left: auto;
       }
       .toolbar .btn {
-        padding: 4px 12px; min-height: 34px; font-size: .8rem; font-weight: 700;
+        padding: 4px 11px; min-height: 33px; font-size: .79rem; font-weight: 700;
+        white-space: nowrap;
       }
       .toolbar .btn.primary.is-on {
         background: rgba(74, 222, 128, .14); border-color: rgba(74, 222, 128, .55);
         color: var(--ok);
       }
-      .toolbar .pill { font-size: .78rem; }
+      .toolbar .pill { font-size: .76rem; white-space: nowrap; }
       .btn {
         border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
         border-radius: 999px; padding: 9px 19px; font-weight: 700; font-size: .93rem;
@@ -198,13 +204,16 @@
       .manual-details summary:hover { color: var(--ink); }
       .manual { border-top: 1px solid var(--line); padding: 16px 0 14px; }
       .manual p { margin: 0 0 14px; color: var(--muted); font-size: .89rem; line-height: 1.55; }
-      .field { display: grid; gap: 6px; margin-bottom: 12px; }
-      .field label { font-size: .82rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
-      .field input {
-        width: 100%; border: 1px solid var(--line); border-radius: 11px;
+      .field { display: grid; gap: 6px; margin-bottom: 12px; min-width: 0; }
+      .field label { font-size: .82rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; overflow-wrap: break-word; }
+      /* width + max-width + min-width:0 nos dois: sem isso o <select> assume
+         a largura da opção mais longa e estoura a coluna/cartão. */
+      .field input, .field select {
+        width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+        border: 1px solid var(--line); border-radius: 11px;
         background: var(--bg-2); color: var(--ink); padding: 11px 13px;
       }
-      .field input:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold-2); }
+      .field input:focus, .field select:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold-2); }
       .mono-input { font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
       .form-error { color: var(--red); font-size: .89rem; font-weight: 600; min-height: 1.2em; margin: 2px 0 9px; }
 
@@ -212,7 +221,9 @@
       .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
       .list-head h2 { margin: 0; font-size: 1.38rem; font-weight: 800; letter-spacing: -.015em; }
       .list-meta { color: var(--muted); font-size: .9rem; font-weight: 600; }
-      .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 15px; align-items: start; }
+      /* Grade de alarmes igual à de torneios: 3 por linha, cartões com a
+         mesma altura na linha e os botões sempre no pé do cartão. */
+      .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 15px; align-items: stretch; }
       .empty {
         border: 1.5px dashed var(--line); border-radius: var(--radius);
         padding: 44px 24px; text-align: center; color: var(--muted); line-height: 1.65;
@@ -220,34 +231,27 @@
       }
       .empty .big { color: var(--ink); font-weight: 800; font-size: 1.18rem; margin-bottom: 5px; }
 
-      /* Cartão de torneio: faixa laranja do lobby como título, garantido
-         em dourado, cor de quem adicionou no topo e no chip. */
+      /* Cartão de alarme compacto, só com os dados: selo do tipo, título
+         na faixa laranja do lobby, garantido em dourado, quem adicionou
+         (cor no topo e no chip), contagens e botões. Sem bloco de logo. */
       .card {
         background: linear-gradient(180deg, var(--panel-2), var(--panel));
-        border: 1px solid var(--line); border-radius: var(--radius);
-        padding: 18px; display: grid; grid-template-columns: 112px 1fr; gap: 18px;
-        box-shadow: var(--shadow);
+        border: 1px solid var(--line); border-radius: 16px;
+        padding: 14px; display: flex; flex-direction: column;
+        min-width: 0; max-width: 100%;
+        box-shadow: 0 10px 24px rgba(0,0,0,.35);
       }
       .card.ringing { border-color: var(--red-solid); background: linear-gradient(180deg, #451510, #2c0f0b); animation: pulse 1s ease-in-out infinite; }
       .card.done, .card.expired { opacity: .55; }
-      .thumb {
-        width: 112px; height: 112px; object-fit: cover; border-radius: 14px;
-        border: 2px solid var(--owner, var(--line)); cursor: zoom-in; background: var(--panel-2);
-      }
-      .thumb-placeholder {
-        width: 112px; height: 112px; border-radius: 14px;
-        display: grid; place-items: center; font-size: 2.4rem; font-weight: 800;
-        background: var(--owner, var(--panel-2)); color: #fff;
-      }
-      .card-main { min-width: 0; }
+      .card-main { min-width: 0; max-width: 100%; display: flex; flex-direction: column; flex: 1; }
       .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
       .card-name {
-        display: inline-block;
+        display: inline-block; min-width: 0; overflow-wrap: anywhere;
         background: linear-gradient(92deg, var(--orange-1), var(--orange-2));
         color: var(--orange-ink);
-        font-weight: 800; font-size: 1.28rem; line-height: 1.25;
+        font-weight: 800; font-size: 1.08rem; line-height: 1.25;
         letter-spacing: .01em; word-break: break-word;
-        padding: 5px 14px 6px; border-radius: 10px;
+        padding: 4px 12px 5px; border-radius: 9px;
         box-shadow: 0 6px 18px rgba(249, 115, 22, .25);
       }
       .card-name.generic {
@@ -256,7 +260,8 @@
       }
       .name-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
       .name-form input {
-        flex: 1 1 230px; border: 1px solid var(--gold-2); border-radius: 11px;
+        flex: 1 1 230px; min-width: 0; max-width: 100%; box-sizing: border-box;
+        border: 1px solid var(--gold-2); border-radius: 11px;
         background: var(--bg-2); color: var(--ink); padding: 11px 13px; font-weight: 700;
       }
       .name-form input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
@@ -268,7 +273,7 @@
       .status.active { color: var(--ok); border-color: rgba(74, 222, 128, .55); background: rgba(74, 222, 128, .08); }
       .status.ringing { color: #fff; background: var(--red-solid); border-color: var(--red-solid); }
       .status.needs { color: var(--amber); border-color: rgba(232,179,75,.6); background: var(--amber-bg); }
-      .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 11px; }
+      .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; }
       .gtd-chip {
         display: inline-flex; align-items: baseline; gap: 7px;
         background: linear-gradient(180deg, rgba(232,179,75,.22), rgba(232,179,75,.1));
@@ -280,18 +285,49 @@
         font-family: "IBM Plex Mono", monospace; font-size: 1.14rem;
         letter-spacing: 0; color: #ffd97a; font-variant-numeric: tabular-nums;
       }
-      .times { display: flex; flex-wrap: wrap; gap: 10px 30px; margin-top: 14px; }
-      .time-box .t-label { font-size: .73rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+      .times { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 11px; }
+      .time-box .t-label { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
       .time-box .t-value {
         font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
-        font-size: 1.85rem; font-weight: 700; line-height: 1.18; letter-spacing: -.01em;
+        font-size: 1.52rem; font-weight: 700; line-height: 1.18; letter-spacing: -.01em;
       }
       .time-box.alarm .t-value { color: var(--gold); }
       .card.ringing .time-box.alarm .t-value { color: var(--red); }
       .time-box .t-sub { font-size: .86rem; color: var(--muted); font-weight: 600; }
       .card-note { margin: 10px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
       .card-note.warn { color: var(--amber); font-weight: 700; }
-      .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+      .card-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+      .card-actions .btn { padding: 6px 13px; min-height: 38px; font-size: .84rem; }
+      /* Botões principais sempre no pé: cartões da mesma linha alinhados. */
+      .card-actions-main { margin-top: auto; padding-top: 13px; }
+      /* Contas (1/2/3): multiplica o torneio no subtotal. Seletor igual
+         no cartão de alarme e no torneio da grade. */
+      .accounts-row {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+        margin-top: 10px; min-width: 0;
+      }
+      .grade-row .accounts-row { margin-top: 0; }
+      .accounts-label {
+        font-size: .72rem; font-weight: 800; letter-spacing: .09em;
+        text-transform: uppercase; color: var(--muted);
+      }
+      .accounts-seg {
+        display: inline-flex; gap: 2px; padding: 2px;
+        border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+      }
+      .accounts-seg button {
+        border: 0; background: transparent; color: var(--muted);
+        border-radius: 999px; padding: 3px 13px; min-height: 30px;
+        font-weight: 800; font-size: .85rem; line-height: 1.2;
+        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+      }
+      .accounts-seg button:hover { color: var(--ink); }
+      .accounts-seg button.on {
+        background: linear-gradient(180deg, var(--gold), var(--gold-2));
+        color: var(--gold-ink);
+      }
+      .accounts-cost { font-size: .82rem; font-weight: 700; color: var(--muted); }
+      .accounts-cost b { color: #ffd97a; font-family: "IBM Plex Mono", monospace; }
       .alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 13px; font-size: .87rem; color: var(--muted); font-weight: 600; }
       .alt-btn {
         border: 1px solid var(--line); background: var(--panel-3); color: var(--ink);
@@ -312,13 +348,30 @@
       .needs-form input, .complete-form input {
         border: 1px solid var(--gold-2); border-radius: 11px; background: var(--bg-2);
         color: var(--ink); padding: 11px 13px; width: 150px;
+        max-width: 100%; min-width: 0; box-sizing: border-box;
         font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; font-weight: 700;
       }
       .complete-form input:focus, .needs-form input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
       .complete-form .cf-label { font-size: .85rem; font-weight: 800; color: var(--muted); }
-      .edit-form { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 10px; }
-      .edit-grid { display: grid; grid-template-columns: 1fr 170px; gap: 10px; }
-      .edit-grid .field { margin-bottom: 0; }
+      /* Edição dentro do cartão, sem vazar: a grade quebra para uma coluna
+         quando o cartão é estreito (auto-fit + minmax com teto de 100%) e
+         nenhum campo pode passar da largura da coluna. Antes, a coluna
+         "1fr" tinha mínimo automático e o <select> do tipo de alarme, com
+         a opção longa sem largura definida, forçava a coluna a ~340px e
+         empurrava "Tempo restante"/"Garantido" para fora do cartão. */
+      .edit-form {
+        margin-top: 13px; border-top: 1px solid var(--line); padding-top: 13px;
+        display: grid; gap: 10px; min-width: 0; max-width: 100%;
+      }
+      .edit-grid {
+        display: grid; gap: 10px; min-width: 0; max-width: 100%;
+        grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      }
+      .edit-grid .field { margin-bottom: 0; min-width: 0; }
+      .edit-grid .field-wide { grid-column: 1 / -1; }
+      .edit-grid input, .edit-grid select {
+        width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+      }
       details.ocr-text { margin-top: 13px; }
       details.ocr-text summary { cursor: pointer; color: var(--muted); font-size: .86rem; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
       details.ocr-text pre {
@@ -415,21 +468,19 @@
         border-radius: 999px; padding: 4px 13px; font-size: .79rem; font-weight: 800;
       }
       .owner-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: 0 0 auto; }
-      /* Cabeçalho da sala: status + presença à esquerda, subtotal à direita,
-         ajuda discreta embaixo. */
+      /* Status da sala e presença moram na linha do topo, ao lado do som.
+         A barra abaixo guarda só a ajuda discreta e o subtotal à direita. */
       .room-bar {
         display: grid; align-items: center; gap: 7px 22px;
-        grid-template-columns: auto minmax(0, 1fr) 330px;
-        grid-template-areas:
-          "status presence subtotal"
-          "note note subtotal";
+        grid-template-columns: minmax(0, 1fr) 330px;
+        grid-template-areas: "note subtotal";
         background: linear-gradient(180deg, rgba(22, 36, 26, .85), rgba(16, 27, 19, .7));
         border: 1px solid var(--line);
-        border-radius: 18px; padding: 14px 18px;
+        border-radius: 18px; padding: 12px 16px;
       }
       .room-status {
-        grid-area: status; display: inline-flex; align-items: center; gap: 8px;
-        font-size: .92rem; font-weight: 700; color: var(--muted); white-space: nowrap;
+        display: inline-flex; align-items: center; gap: 8px;
+        font-size: .9rem; font-weight: 700; color: var(--muted); white-space: nowrap;
       }
       .room-status::before {
         content: ""; width: 9px; height: 9px; border-radius: 50%;
@@ -438,12 +489,12 @@
       .room-status b { color: var(--ok); }
       .room-status.off::before { background: var(--red); box-shadow: 0 0 0 4px rgba(255, 122, 110, .16); }
       .room-status.off b { color: var(--red); }
-      .presence { grid-area: presence; display: inline-flex; flex-wrap: wrap; gap: 7px; }
+      .presence { display: inline-flex; flex-wrap: wrap; gap: 6px; }
       .presence-chip {
         display: inline-flex; align-items: center; gap: 7px;
         border: 1px solid var(--line); background: rgba(7, 13, 10, .45); color: var(--muted);
-        border-radius: 999px; padding: 4px 12px; font-size: .83rem; font-weight: 700;
-        opacity: .72;
+        border-radius: 999px; padding: 3px 10px; font-size: .8rem; font-weight: 700;
+        opacity: .72; white-space: nowrap;
       }
       .presence-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--owner, var(--muted)); opacity: .3; flex: 0 0 auto; }
       .presence-chip.online {
@@ -509,14 +560,14 @@
       /* Selão do tipo no topo do cartão: bater o olho e saber se é
          registro cedo (Early, verde-água) ou max late (MLR, dourado). */
       .kind-banner {
-        grid-column: 1 / -1;
-        display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px;
-        border-radius: 13px; padding: 11px 16px;
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px;
+        border-radius: 11px; padding: 8px 13px; margin-bottom: 11px;
+        min-width: 0; max-width: 100%;
       }
       .kind-banner .kb-title {
-        font-size: 1.32rem; font-weight: 900; letter-spacing: .04em; line-height: 1.15;
+        font-size: 1.06rem; font-weight: 900; letter-spacing: .04em; line-height: 1.2;
       }
-      .kind-banner .kb-sub { font-size: .9rem; font-weight: 700; opacity: .92; }
+      .kind-banner .kb-sub { font-size: .83rem; font-weight: 700; opacity: .92; }
       .kind-banner-early {
         background: linear-gradient(92deg, #2dd4bf, #14b8a6);
         color: #03211c;
@@ -531,7 +582,7 @@
         background: var(--panel-3); color: var(--muted);
         border: 1px solid var(--line);
       }
-      .kind-banner-late .kb-title { font-size: 1.05rem; }
+      .kind-banner-late .kb-title { font-size: .98rem; }
       .card.kind-early { border-color: rgba(45, 212, 191, .55); }
       .card.kind-mlr { border-color: rgba(232, 179, 75, .6); }
       .card.flash { outline: 3px solid #2dd4bf; outline-offset: 3px; }
@@ -702,29 +753,25 @@
       .grade-loading { display: flex; align-items: center; gap: 13px; margin-top: 22px; color: var(--muted); font-weight: 700; }
 
       @media (max-width: 1020px) {
-        .grade-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grade-list, .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       @media (max-width: 920px) {
-        .cards { grid-template-columns: 1fr; }
         .paste-body { grid-template-columns: 1fr; }
         .room-bar {
           grid-template-columns: 1fr;
-          grid-template-areas: "status" "presence" "subtotal" "note";
+          grid-template-areas: "subtotal" "note";
           gap: 9px; padding: 13px 15px;
         }
         .wrap { padding: 14px 15px 48px; }
       }
       @media (max-width: 640px) {
-        .grade-list { grid-template-columns: 1fr; }
+        .grade-list, .cards { grid-template-columns: 1fr; }
         .grade-name { min-height: 0; }
       }
       @media (max-width: 540px) {
-        .card { grid-template-columns: 76px 1fr; gap: 13px; padding: 15px; }
-        .thumb, .thumb-placeholder { width: 76px; height: 76px; border-radius: 12px; }
-        .thumb-placeholder { font-size: 1.8rem; }
-        .card-name { font-size: 1.12rem; padding: 4px 11px 5px; }
-        .time-box .t-value { font-size: 1.45rem; }
-        .edit-grid { grid-template-columns: 1fr; }
+        .card { padding: 13px; }
+        .card-name { font-size: 1.02rem; padding: 4px 11px 5px; }
+        .time-box .t-value { font-size: 1.42rem; }
         .needs-form input, .complete-form input { width: 100%; }
         .next-card { padding: 15px 16px; }
         .panel { padding: 20px 17px; }
@@ -758,20 +805,22 @@
 
     <main class="wrap" id="appMain" aria-hidden="true" inert>
       <header class="topbar">
-        <div class="toolbar">
-          <button class="btn primary small" id="soundBtn" type="button">Ativar som do alarme</button>
-          <button class="btn small" id="testBtn" type="button">Testar som</button>
-          <button class="btn small" id="notifyBtn" type="button">Permitir notificação</button>
-          <span class="pill" id="soundStatus">Som desligado — ative para o alarme tocar.</span>
-        </div>
-        <div class="room-bar" aria-live="polite">
+        <div class="top-line">
           <span class="room-status" id="roomStatus">Sala compartilhada: <b>conectando…</b></span>
           <span class="presence" id="presence"></span>
-          <div class="subtotal" id="subtotal" title="Buy-ins da sua lista: Plus conta o dobro (buy-in + addon); MLR e Early do mesmo torneio contam uma vez só. Quando o alarme toca, o valor passa de não registrado para já registrado e o total se mantém — remover depois não muda nada. Remover antes de tocar tira o torneio da conta.">
+          <div class="toolbar">
+            <button class="btn primary small" id="soundBtn" type="button">Ativar som do alarme</button>
+            <button class="btn small" id="testBtn" type="button">Testar som</button>
+            <button class="btn small" id="notifyBtn" type="button">Permitir notificação</button>
+            <span class="pill" id="soundStatus">ative para o alarme tocar</span>
+          </div>
+        </div>
+        <div class="room-bar" aria-live="polite">
+          <div class="subtotal" id="subtotal" title="Buy-ins da sua lista: Plus conta o dobro por conta (buy-in + addon) e o número de contas (1, 2 ou 3) multiplica o torneio; MLR e Early do mesmo torneio contam uma vez só. Quando o alarme toca, o valor passa de não registrado para já registrado. Remover o cartão depois que tocou (já pegou) não muda o subtotal; remover antes de tocar tira o valor da conta.">
             <div class="subtotal-row st-total"><span class="st-label">Total</span><b>R$ 0</b></div>
             <div class="subtotal-row st-pending"><span class="st-label"><span class="st-dot"></span>Não registrado</span><b>R$ 0</b></div>
             <div class="subtotal-row st-registered"><span class="st-label"><span class="st-dot"></span>Já registrado</span><b>R$ 0</b></div>
-            <span class="subtotal-detail">Tocou → já registrado, total mantido · Plus conta 2x</span>
+            <span class="subtotal-detail">Tocou → já registrado; remover depois não muda o total, remover antes de tocar tira da conta · Plus 2x/conta · contas multiplicam</span>
           </div>
           <span class="room-note"><b>Adicionar vale para todos;</b> remover e adiar, só para você. Mantenha a aba aberta — se os 3 fecharem, a lista some.</span>
         </div>
@@ -1608,11 +1657,11 @@
           var el = document.getElementById("soundStatus");
           var btn = document.getElementById("soundBtn");
           if (soundOn) {
-            el.innerHTML = "Som <b>ativado</b> — toca nesta aba.";
+            el.innerHTML = "toca nesta aba";
             btn.textContent = "Som ativado";
             btn.classList.add("is-on");
           } else {
-            el.textContent = "Som desligado — ative para o alarme tocar.";
+            el.textContent = "ative para o alarme tocar";
             btn.textContent = "Ativar som do alarme";
             btn.classList.remove("is-on");
           }
@@ -1730,6 +1779,7 @@
             closeAt: null, triggerAt: null, remainingSec: null,
             candidates: [], ocrText: "", progress: 0, editing: false, rangAt: null,
             buyIn: data.buyIn || null, gtd: data.gtd || null,
+            accounts: sanitizeAccounts(data.accounts),
             needsBuyIn: false, needsGtd: false,
             kind: ALARM_KINDS[data.kind] ? data.kind : "late",
             gradeKey: data.gradeKey || null,
@@ -1782,11 +1832,6 @@
           var html = '<article class="card ' + a.status + ' kind-' + alarmKind(a) +
             ' owner-' + esc(a.owner) + '" data-card="' + esc(a.id) + '">' +
             kindBannerHtml(a);
-          if (a.thumb) {
-            html += '<img class="thumb" src="' + a.thumb + '" alt="Print de ' + esc(a.name) + '" data-zoom="' + esc(a.id) + '" title="Clique para ampliar o print" />';
-          } else {
-            html += '<div class="thumb-placeholder" aria-hidden="true">' + esc(ownerName(a.owner).charAt(0)) + '</div>';
-          }
           html += '<div class="card-main">';
           html += '<div class="card-top"><div class="card-name' +
                   (a.status !== "reading" && isGenericName(a) ? " generic" : "") + '">' + esc(a.name) + '</div>' +
@@ -1798,6 +1843,10 @@
                     ? '<span class="gtd-chip">GTD <span class="gtd-value">' + esc(a.gtd) + '</span></span>'
                     : '') +
                   '</div>';
+          if (a.status !== "reading") {
+            html += accountsHtml(accountsOf(a), "data-accounts-alarm", a.id,
+              tournamentCost(buyInValue(a), a.name, accountsOf(a)));
+          }
           if (a.status !== "reading" && a.status !== "needs" && isGenericName(a)) {
             html += '<p class="card-note warn">Não li o nome do torneio neste print. Digite o nome que aparece no lobby para ele virar o título do cartão (vale para os três):</p>' +
               '<form class="name-form" data-name-form="' + esc(a.id) + '">' +
@@ -1893,7 +1942,7 @@
                 '<div class="field"><label>Garantido (GTD)</label>' +
                   '<input type="text" name="gtd" class="mono-input" placeholder="Ex.: 6k" ' +
                     'value="' + esc(a.gtd || "") + '" /></div>' +
-                '<div class="field"><label>Tipo de alarme</label>' +
+                '<div class="field field-wide"><label>Tipo de alarme</label>' +
                   '<select name="kind">' +
                     '<option value="late"' + (alarmKind(a) === "late" ? " selected" : "") + '>Late register — 5 min antes</option>' +
                     '<option value="mlr"' + (alarmKind(a) === "mlr" ? " selected" : "") + '>MLR — 4 min antes de fechar</option>' +
@@ -1906,7 +1955,7 @@
               "</div></form>";
           }
 
-          html += '<div class="card-actions">';
+          html += '<div class="card-actions card-actions-main">';
           if (a.status === "ringing") {
             html += '<button class="btn danger small" type="button" data-done="' + esc(a.id) + '" title="Para o alarme só para você">Já entrei — parar alarme</button>';
           } else if (a.status === "active") {
@@ -2007,9 +2056,63 @@
         // outra e o total se mantém; remover depois não muda nada.
         // Remover ANTES de tocar é desistir: aí sim sai do total (e não
         // volta quando o horário passar — vale a foto da remoção).
-        // Plus conta o dobro (buy-in + addon), os demais o buy-in
-        // simples. MLR e Early do mesmo torneio (mesmo gradeKey) contam
+        // Plus conta o dobro por conta (buy-in + addon), os demais o
+        // buy-in simples, e o número de contas (1, 2 ou 3) multiplica o
+        // torneio. MLR e Early do mesmo torneio (mesmo gradeKey) contam
         // uma vez só: o Early tocando já move o torneio inteiro.
+        function sanitizeAccounts(v) {
+          var n = Math.round(+v);
+          return n >= 1 && n <= 3 ? n : 1;
+        }
+        function accountsOf(a) { return sanitizeAccounts(a && a.accounts); }
+        function isPlusName(name) { return /\bplus\b/.test(normalizeText(name || "")); }
+        // Custo do torneio no subtotal: buy-in × (Plus ? 2 : 1) × contas.
+        function tournamentCost(value, name, accounts) {
+          if (value == null) return null;
+          return value * (isPlusName(name) ? 2 : 1) * sanitizeAccounts(accounts);
+        }
+        // Seletor 1/2/3 reutilizado no cartão de alarme e na grade.
+        // attrName/attrValue identificam o alvo no clique; cost é a
+        // prévia do valor que entra no subtotal (ou null sem buy-in).
+        function accountsHtml(current, attrName, attrValue, cost) {
+          var cur = sanitizeAccounts(current);
+          var html = '<div class="accounts-row"><span class="accounts-label">Contas</span>' +
+            '<span class="accounts-seg" role="group" aria-label="Número de contas neste torneio">';
+          [1, 2, 3].forEach(function (n) {
+            html += '<button type="button" class="' + (n === cur ? "on" : "") + '"' +
+              ' data-accounts="' + n + '" ' + attrName + '="' + esc(attrValue) + '"' +
+              ' aria-pressed="' + (n === cur ? "true" : "false") + '"' +
+              ' title="' + n + (n === 1 ? " conta" : " contas") +
+              ' — multiplica o torneio no subtotal">' + n + "</button>";
+          });
+          html += "</span>";
+          if (cost != null) {
+            html += '<span class="accounts-cost">= <b>' + fmtMoney(cost) + "</b> no subtotal</span>";
+          }
+          return html + "</div>";
+        }
+        // Aplica o número de contas ao torneio inteiro (MLR + Early do
+        // mesmo gradeKey juntos) e sincroniza para a sala.
+        function setAccountsForAlarm(alarm, n) {
+          if (!alarm) return;
+          n = sanitizeAccounts(n);
+          var key = alarm.gradeKey || alarm.id;
+          var changed = false;
+          alarms.forEach(function (a) {
+            if ((a.gradeKey || a.id) === key && accountsOf(a) !== n) {
+              a.accounts = n;
+              touchAlarm(a); publishUpsert(a);
+              changed = true;
+            }
+          });
+          if (alarm.gradeKey) gradeAccounts[alarm.gradeKey] = n;
+          render(); syncRinging();
+          var cost = tournamentCost(buyInValue(alarm), alarm.name, n);
+          toast(alarm.name + ": " + n + (n === 1 ? " conta" : " contas") +
+            (cost != null ? " — " + fmtMoney(cost) + " no subtotal" : "") +
+            " (vale para os três).");
+          return changed;
+        }
         function buyInValue(a) {
           if (a.buyIn) {
             var v = parseFloat(String(a.buyIn).replace(/\./g, "").replace(",", "."));
@@ -2072,10 +2175,15 @@
                 if (v != null) { value = v; name = a.name; }
               }
             });
-            var cost = value == null ? null
-              : value * (/\bplus\b/.test(normalizeText(name)) ? 2 : 1);
+            // Contas valem por torneio: MLR e Early compartilham. Se um
+            // cartão antigo ainda não tiver o campo, vale o maior número
+            // do grupo (não volta para 1 sozinho).
+            var accounts = 1;
+            group.forEach(function (a) { accounts = Math.max(accounts, accountsOf(a)); });
+            var cost = tournamentCost(value, name, accounts);
+            var addon = cost != null && isPlusName(name) ? value * accounts : 0;
             return { key: key, alarms: group, state: state, cost: cost,
-                     addon: cost != null && value != null ? cost - value : 0 };
+                     accounts: accounts, addon: addon };
           });
         }
         function groupOf(a) {
@@ -2122,9 +2230,10 @@
             '<div class="subtotal-row st-registered"><span class="st-label">' +
               '<span class="st-dot"></span>Já registrado' + countLabel(counts.registered) +
               "</span><b>" + fmtMoney(sums.registered) + "</b></div>" +
-            '<span class="subtotal-detail">Tocou → já registrado, total mantido · ' +
-              "Plus conta 2x" + (addons ? " (addons Plus: " + fmtMoney(addons) + ")" : "") +
-              "</span>";
+            '<span class="subtotal-detail">Tocou → já registrado; remover depois não muda o total, ' +
+              "remover antes de tocar tira da conta · Plus 2x/conta" +
+              (addons ? " (addons Plus: " + fmtMoney(addons) + ")" : "") +
+              " · contas multiplicam</span>";
         }
         function findAlarm(id) {
           for (var i = 0; i < alarms.length; i++) if (String(alarms[i].id) === String(id)) return alarms[i];
@@ -2150,6 +2259,12 @@
           var t = ev.target;
           function idOf(attr) { var v = t.getAttribute && t.getAttribute(attr); return v || null; }
           var id;
+          var accBtn = t.closest ? t.closest("[data-accounts-alarm]") : null;
+          if (accBtn) {
+            setAccountsForAlarm(findAlarm(accBtn.getAttribute("data-accounts-alarm")),
+              +accBtn.getAttribute("data-accounts"));
+            return;
+          }
           if ((id = idOf("data-zoom"))) {
             var a = findAlarm(id);
             if (a && a.thumb) {
@@ -3001,6 +3116,10 @@
            adiar 1/3/5 também continua individual. */
         var GRADE_API = "https://api.pokerbyte.com.br/mtt/list/106/all/";
         var gradeTournaments = [];
+        // Contas escolhidas na grade antes de marcar o torneio: entram no
+        // alarme (e aí sincronizam) quando marcar MLR/Early. Se o torneio
+        // já tem alarme na sala, vale o número dele.
+        var gradeAccounts = {};
         var gradeLoadedAt = 0;
         var gradeLoading = false;
         var gradeError = null;
@@ -3126,6 +3245,17 @@
           }
           return null;
         }
+        // Contas do torneio da grade: as do alarme já marcado (MLR/Early
+        // compartilham) ou a escolha prévia feita na própria grade.
+        function gradeAccountsFor(t) {
+          var found = null;
+          alarms.forEach(function (a) {
+            if (a.gradeKey === t.key && a.status !== "expired") {
+              found = Math.max(found || 1, accountsOf(a));
+            }
+          });
+          return found != null ? found : sanitizeAccounts(gradeAccounts[t.key]);
+        }
         function gradeTitle(t) {
           var buyIn = t.buyin != null && t.buyin > 0
             ? { value: t.buyin, label: formatBuyIn(t.buyin) } : null;
@@ -3211,6 +3341,7 @@
             name: gradeTitle(t),
             buyIn: t.buyin != null && t.buyin > 0 ? formatBuyIn(t.buyin) : null,
             gtd: t.guaranteed != null ? parseGtdLabel(String(t.guaranteed)) : null,
+            accounts: gradeAccountsFor(t),
             kind: kind, gradeKey: t.key,
             targetAt: targetAt, capturedAt: Date.now()
           });
@@ -3297,6 +3428,9 @@
               '<div class="gt-box gt-mlr"><span class="gt-label">MLR fecha</span>' +
                 '<span class="grade-mlr-time"><b>' + fmtBrasilia(t.late) + "</b></span></div>" +
             "</div>" +
+            accountsHtml(gradeAccountsFor(t), "data-accounts-grade", t.key,
+              t.buyin != null && t.buyin > 0
+                ? tournamentCost(t.buyin, t.name, gradeAccountsFor(t)) : null) +
             '<div class="grade-actions">' +
               gradeButtonHtml(t, "mlr") + gradeButtonHtml(t, "early") +
             "</div></article>";
@@ -3383,6 +3517,27 @@
         document.getElementById("gradeBody").addEventListener("click", function (ev) {
           var t = ev.target;
           if (t.id === "gradeRetryBtn") { gradeError = null; loadGrade(); return; }
+          var accBtn = t.closest ? t.closest("[data-accounts-grade]") : null;
+          if (accBtn) {
+            var accKey = accBtn.getAttribute("data-accounts-grade");
+            var accN = sanitizeAccounts(+accBtn.getAttribute("data-accounts"));
+            var accTournament = gradeTournaments.filter(function (x) { return x.key === accKey; })[0];
+            var accAlarm = accTournament &&
+              (findGradeAlarm(accTournament, "mlr") || findGradeAlarm(accTournament, "early"));
+            gradeAccounts[accKey] = accN;
+            if (accAlarm) {
+              setAccountsForAlarm(accAlarm, accN);
+            } else {
+              renderGrade();
+              var accCost = accTournament && accTournament.buyin != null && accTournament.buyin > 0
+                ? tournamentCost(accTournament.buyin, accTournament.name, accN) : null;
+              toast((accTournament ? gradeTitle(accTournament) : "Torneio") + ": " + accN +
+                (accN === 1 ? " conta" : " contas") +
+                (accCost != null ? " — " + fmtMoney(accCost) + " no subtotal" : "") +
+                " ao marcar MLR ou Early register.");
+            }
+            return;
+          }
           var btn = t.closest ? t.closest("[data-grade-key]") : null;
           if (!btn) return;
           var key = btn.getAttribute("data-grade-key");
@@ -3411,6 +3566,7 @@
           return {
             id: a.id, name: a.name, nameFromOcr: !!a.nameFromOcr,
             buyIn: a.buyIn || null, gtd: a.gtd || null,
+            accounts: accountsOf(a),
             needsBuyIn: !!a.needsBuyIn, needsGtd: !!a.needsGtd,
             kind: alarmKind(a), gradeKey: a.gradeKey || null,
             owner: a.owner, capturedAt: a.capturedAt,
@@ -3483,6 +3639,7 @@
                 : !/^Torneio do /.test(rec.name) && !/^Lendo print/.test(rec.name),
               buyIn: typeof rec.buyIn === "string" ? rec.buyIn.slice(0, 24) : null,
               gtd: typeof rec.gtd === "string" ? rec.gtd.slice(0, 24) : null,
+              accounts: sanitizeAccounts(rec.accounts),
               needsBuyIn: !!rec.needsBuyIn, needsGtd: !!rec.needsGtd,
               kind: ALARM_KINDS[rec.kind] ? rec.kind : "late",
               gradeKey: typeof rec.gradeKey === "string" ? rec.gradeKey.slice(0, 40) : null,
@@ -3528,6 +3685,7 @@
           existing.owner = rec.owner;
           if ("buyIn" in rec) existing.buyIn = typeof rec.buyIn === "string" ? rec.buyIn.slice(0, 24) : null;
           if ("gtd" in rec) existing.gtd = typeof rec.gtd === "string" ? rec.gtd.slice(0, 24) : null;
+          if ("accounts" in rec) existing.accounts = sanitizeAccounts(rec.accounts);
           if ("needsBuyIn" in rec) existing.needsBuyIn = !!rec.needsBuyIn;
           if ("needsGtd" in rec) existing.needsGtd = !!rec.needsGtd;
           if ("kind" in rec) existing.kind = ALARM_KINDS[rec.kind] ? rec.kind : "late";
