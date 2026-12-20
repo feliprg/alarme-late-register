@@ -398,7 +398,7 @@
             Cole ou arraste quantos prints do lobby quiser, um atrás do outro.
             Cada um vira um alarme que toca <strong>5 minutos antes</strong> de o
             late register fechar — e aparece na hora para os três, com a cor de
-            quem adicionou. <strong>Mesma lista, ao mesmo tempo.</strong>
+            quem adicionou. <strong>Adicionar vale para todos; remover vale só para você.</strong>
           </p>
           <span class="keep-open">⚠ Mantenha esta aba aberta — a lista vive só enquanto alguém estiver na sala; se os 3 fecharem, ela some</span>
         </div>
@@ -427,7 +427,7 @@
       <div class="room-bar" aria-live="polite">
         <span class="room-status" id="roomStatus">Sala compartilhada: <b>conectando…</b></span>
         <span class="presence" id="presence"></span>
-        <span class="room-note">Adicionar, editar ou remover vale para todos. Adiar e “já entrei” valem só para você.</span>
+        <span class="room-note">Adicionar e editar vale para todos. Remover, adiar e “já entrei” valem só para você — remover tira o alarme da sua lista, mas ele continua para os outros.</span>
       </div>
 
       <div class="grid">
@@ -472,10 +472,10 @@
           </div>
           <div class="cards" id="cards"></div>
           <div class="empty" id="emptyState">
-            <div class="big">Nenhum alarme ainda</div>
-            Cole o primeiro print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> e ele aparece aqui<br />
+            <div class="big" id="emptyTitle">Nenhum alarme ainda</div>
+            <span id="emptyBody">Cole o primeiro print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> e ele aparece aqui<br />
             e na tela dos outros dois, já com o horário do aviso calculado.<br />
-            A lista é temporária: se os três fecharem a aba, ela some.
+            A lista é temporária: se os três fecharem a aba, ela some.</span>
           </div>
         </section>
       </div>
@@ -528,7 +528,10 @@
         ];
         var sessionId = uid("s");
         var peers = {};        // sessionId -> { user, lastSeen }
-        var tombstones = {};   // alarmId -> { id, version, deletedAt, by }
+        // Remoção é individual: estes IDs somem só da lista de quem removeu.
+        // O registro continua na sala para os outros dois; se o mesmo torneio
+        // for adicionado de novo (novo cartão), ele volta a aparecer.
+        var localRemovedIds = {}; // alarmId -> true (só para o usuário atual)
         var seenMsgs = {};
         var seenOrder = [];
         var mqttClients = [];
@@ -581,6 +584,11 @@
             Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
         }
         function ownerName(id) { return (USERS[id] && USERS[id].name) || "Alguém"; }
+        // Alarmes que valem para o usuário atual (removidos só para ele ficam fora).
+        function visibleAlarms() {
+          return alarms.filter(function (a) { return !a.localRemoved && !localRemovedIds[a.id]; });
+        }
+        function isLocallyRemoved(a) { return !!(a && (a.localRemoved || localRemovedIds[a.id])); }
         function normalizeText(s) {
           return String(s || "").toLowerCase()
             .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -960,7 +968,7 @@
           ensureAudio();
           beep(880, 0, 0.28); beep(880, 0.38, 0.28); beep(1174, 0.76, 0.45);
         }
-        function anyRinging() { return alarms.some(function (a) { return a.status === "ringing"; }); }
+        function anyRinging() { return visibleAlarms().some(function (a) { return a.status === "ringing"; }); }
         function syncRinging() {
           if (anyRinging() && !ringTimer) {
             ringPattern();
@@ -997,7 +1005,7 @@
           } catch (e) {}
         }
         document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "visible" && alarms.some(function (a) { return a.status === "active"; })) {
+          if (document.visibilityState === "visible" && visibleAlarms().some(function (a) { return a.status === "active"; })) {
             requestWakeLock();
           }
         });
@@ -1027,7 +1035,7 @@
           alarm.localDone = false;
           alarm.sharedStatus = "ready";
           refreshStatus(alarm);
-          if (alarm.status === "ringing" && !wasRinging) {
+          if (alarm.status === "ringing" && !wasRinging && !isLocallyRemoved(alarm)) {
             alarm.rangAt = Date.now();
             notify(alarm);
           }
@@ -1047,7 +1055,8 @@
             capturedAt: data.capturedAt || Date.now(),
             closeAt: null, triggerAt: null, remainingSec: null,
             candidates: [], ocrText: "", progress: 0, editing: false, rangAt: null,
-            snoozeCount: 0, localDone: false, version: 1, updatedAt: Date.now()
+            snoozeCount: 0, localDone: false, localRemoved: false,
+            version: 1, updatedAt: Date.now()
           };
           alarms.push(alarm);
           if (data.remainingSec != null) setTimes(alarm, data.remainingSec, alarm.capturedAt);
@@ -1059,7 +1068,7 @@
         }
         function sortedAlarms() {
           var rank = { ringing: 0, active: 1, reading: 2, needs: 3, done: 4, expired: 5 };
-          return alarms.slice().sort(function (a, b) {
+          return visibleAlarms().slice().sort(function (a, b) {
             if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
             var ta = a.triggerAt || a.capturedAt, tb = b.triggerAt || b.capturedAt;
             return ta - tb;
@@ -1165,7 +1174,7 @@
           if (a.status !== "reading") {
             html += '<button class="btn small" type="button" data-edit="' + esc(a.id) + '">' + (a.editing ? "Fechar edição" : "Editar nome/tempo") + "</button>";
           }
-          html += '<button class="btn small" type="button" data-remove="' + esc(a.id) + '" title="Remove o alarme para todos da sala">Remover</button>';
+          html += '<button class="btn small" type="button" data-remove="' + esc(a.id) + '" title="Remove só da sua lista — continua para os outros">Remover só para mim</button>';
           html += "</div>";
 
           if (a.ocrText) {
@@ -1208,14 +1217,33 @@
               try { newInput.setSelectionRange(keep.start, keep.end); } catch (e) {}
             }
           }
-          emptyEl.style.display = alarms.length ? "none" : "";
-          var active = alarms.filter(function (a) { return a.status === "active" || a.status === "ringing"; }).length;
-          var reading = alarms.filter(function (a) { return a.status === "reading"; }).length;
-          if (!alarms.length) listMetaEl.textContent = "Nenhum torneio na lista";
-          else {
-            var parts = [alarms.length + (alarms.length === 1 ? " torneio na sala" : " torneios na sala")];
+          var hiddenCount = alarms.length - list.length;
+          emptyEl.style.display = list.length ? "none" : "";
+          if (!list.length) {
+            var emptyTitle = document.getElementById("emptyTitle");
+            var emptyBody = document.getElementById("emptyBody");
+            if (hiddenCount) {
+              emptyTitle.textContent = "Nenhum alarme na sua lista";
+              emptyBody.innerHTML = "Você removeu " + hiddenCount +
+                (hiddenCount === 1 ? " torneio" : " torneios") +
+                " só para você — " + (hiddenCount === 1 ? "ele continua" : "eles continuam") +
+                " na lista dos outros.<br />Se o mesmo torneio for adicionado de novo, ele volta a aparecer aqui.";
+            } else {
+              emptyTitle.textContent = "Nenhum alarme ainda";
+              emptyBody.innerHTML = "Cole o primeiro print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> e ele aparece aqui<br />" +
+                "e na tela dos outros dois, já com o horário do aviso calculado.<br />" +
+                "A lista é temporária: se os três fecharem a aba, ela some.";
+            }
+          }
+          var active = list.filter(function (a) { return a.status === "active" || a.status === "ringing"; }).length;
+          var reading = list.filter(function (a) { return a.status === "reading"; }).length;
+          if (!list.length) {
+            listMetaEl.textContent = hiddenCount ? "Nenhum torneio na sua lista" : "Nenhum torneio na lista";
+          } else {
+            var parts = [list.length + (list.length === 1 ? " torneio na sua lista" : " torneios na sua lista")];
             if (active) parts.push(active + " com alarme ativo");
             if (reading) parts.push(reading + " lendo print…");
+            if (hiddenCount) parts.push(hiddenCount + (hiddenCount === 1 ? " removido só para você" : " removidos só para você"));
             listMetaEl.textContent = parts.join(" · ");
           }
           tick(true);
@@ -1251,14 +1279,15 @@
               document.getElementById("lightbox").classList.add("open");
             }
           } else if ((id = idOf("data-remove"))) {
+            // Remoção individual: sai só da lista de quem clicou (e de outra
+            // aba do mesmo usuário). Para os outros dois, continua igual.
             var rm = findAlarm(id);
-            tombstones[id] = { id: id, version: rm ? rm.version : 1, deletedAt: Date.now(),
-                               by: currentUser ? currentUser.id : null };
-            alarms = alarms.filter(function (x) { return String(x.id) !== String(id); });
-            broadcast({ type: "remove", id: id, version: tombstones[id].version,
-                        deletedAt: tombstones[id].deletedAt, by: tombstones[id].by });
+            localRemovedIds[id] = true;
+            if (rm) { rm.localRemoved = true; rm.editing = false; }
+            broadcast({ type: "remove-local", id: id, by: currentUser ? currentUser.id : null });
             render(); syncRinging();
-            toast("Alarme removido para todos da sala.");
+            toast((rm ? rm.name + " removido" : "Alarme removido") +
+                  " só para você — continua na lista dos outros.");
           } else if ((id = idOf("data-done"))) {
             var d = findAlarm(id);
             if (d) { d.localDone = true; d.status = "done"; }
@@ -1337,7 +1366,8 @@
         function tick(skipCheck) {
           var now = Date.now();
           var changed = false;
-          alarms.forEach(function (a) {
+          var visible = visibleAlarms();
+          visible.forEach(function (a) {
             if (a.status !== "active" && a.status !== "ringing") return;
             var prev = a.status;
             refreshStatus(a);
@@ -1352,7 +1382,7 @@
           if (changed && !skipCheck) { render(); }
           syncRinging();
 
-          alarms.forEach(function (a) {
+          visible.forEach(function (a) {
             var ct = document.querySelector('[data-count-trigger="' + a.id + '"]');
             var cc = document.querySelector('[data-count-close="' + a.id + '"]');
             if (ct && a.triggerAt) ct.textContent = a.status === "ringing" ? "AGORA" : fmtDur(a.triggerAt - now);
@@ -1360,9 +1390,9 @@
           });
 
           var nextCard = document.getElementById("nextCard");
-          var ringing = alarms.filter(function (a) { return a.status === "ringing"; })
+          var ringing = visible.filter(function (a) { return a.status === "ringing"; })
             .sort(function (a, b) { return a.closeAt - b.closeAt; })[0];
-          var next = alarms.filter(function (a) { return a.status === "active"; })
+          var next = visible.filter(function (a) { return a.status === "active"; })
             .sort(function (a, b) { return a.triggerAt - b.triggerAt; })[0];
           var nextActions = document.getElementById("nextActions");
           ringingId = ringing ? ringing.id : null;
@@ -1386,9 +1416,9 @@
           } else {
             nextCard.classList.remove("ringing");
             document.getElementById("nextLabel").textContent = "Próximo alarme";
-            document.getElementById("nextName").textContent = alarms.length ? "Nenhum alarme ativo" : "Nenhum alarme ativo ainda";
+            document.getElementById("nextName").textContent = visible.length ? "Nenhum alarme ativo" : "Nenhum alarme ativo ainda";
             document.getElementById("nextCount").textContent = "--:--:--";
-            document.getElementById("nextSub").textContent = alarms.length
+            document.getElementById("nextSub").textContent = visible.length
               ? "Cole outro print para adicionar o próximo torneio."
               : "Cole o primeiro print para começar.";
           }
@@ -1708,29 +1738,36 @@
             }
             if (result.candidates.length) {
               setTimes(alarm, result.candidates[0].sec, alarm.capturedAt);
-              if (alarm.status === "active") {
-                toast("Alarme criado: " + alarm.name + " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
-              } else if (alarm.status === "ringing") {
-                toast("⚠ " + alarm.name + " já está dentro dos 5 minutos!");
-              } else if (alarm.status === "expired") {
-                toast(alarm.name + ": esse late register já fechou.");
-              }
-              if (isGenericName(alarm)) {
-                toast("Não li o nome do torneio do print — digite no cartão para ele virar o título.");
+              if (!isLocallyRemoved(alarm)) {
+                if (alarm.status === "active") {
+                  toast("Alarme criado: " + alarm.name + " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
+                } else if (alarm.status === "ringing") {
+                  toast("⚠ " + alarm.name + " já está dentro dos 5 minutos!");
+                } else if (alarm.status === "expired") {
+                  toast(alarm.name + ": esse late register já fechou.");
+                }
+                if (isGenericName(alarm)) {
+                  toast("Não li o nome do torneio do print — digite no cartão para ele virar o título.");
+                }
               }
             } else {
               alarm.sharedStatus = "needs";
               refreshStatus(alarm);
-              toast("Não li o tempo de um print — digite no cartão dele para ativar.");
+              if (!isLocallyRemoved(alarm)) {
+                toast("Não li o tempo de um print — digite no cartão dele para ativar.");
+              }
             }
           }).catch(function () {
             alarm.sharedStatus = "needs";
             if (/^Lendo print/.test(alarm.name)) alarm.name = "Torneio do " + ownerName(alarm.owner);
             refreshStatus(alarm);
-            toast("Não consegui ler esse print — digite o nome e o tempo no cartão para ativar o alarme.");
+            if (!isLocallyRemoved(alarm)) {
+              toast("Não consegui ler esse print — digite o nome e o tempo no cartão para ativar o alarme.");
+            }
           }).then(function () {
-            // Publica o resultado (título incluído) para a sala, se o cartão
-            // não foi removido no meio da leitura
+            // Publica o resultado (título incluído) para a sala mesmo se quem
+            // colou removeu o cartão só para si no meio da leitura: para os
+            // outros dois o torneio continua valendo.
             if (findAlarm(alarm.id) === alarm) { touchAlarm(alarm); publishUpsert(alarm); }
             render(); syncRinging();
           });
@@ -1884,7 +1921,8 @@
            Os três navegadores trocam mensagens ao vivo num tópico com código
            difícil de adivinhar. Nada é retido no servidor: quem entra depois
            recebe a lista de quem já está na sala; se todos fecharem, some.
-           Adicionar/editar/remover sincroniza; adiar e "já entrei" são locais. */
+           Adicionar/editar sincroniza para todos; remover é individual (sai
+           só da lista de quem removeu), assim como adiar e "já entrei". */
         function touchAlarm(a) {
           a.version = (a.version || 1) + 1;
           a.updatedAt = Date.now();
@@ -1919,8 +1957,12 @@
         function sendState(to) {
           broadcast({
             type: "state", to: to || null,
+            // Inclui também os que o remetente removeu só para si: eles
+            // continuam valendo para os outros. A lista de removidos vai
+            // marcada com o dono e só é aplicada por outra aba dele.
             alarms: alarms.map(serializeAlarm),
-            tombstones: Object.keys(tombstones).map(function (k) { return tombstones[k]; })
+            removedFor: currentUser ? currentUser.id : null,
+            localRemovedIds: Object.keys(localRemovedIds)
           });
         }
 
@@ -1947,11 +1989,6 @@
         // Aplica um torneio vindo da sala. Retorna "new", "changed" ou null.
         function applyRemoteAlarm(rec, byUser, silent) {
           if (!validRecord(rec)) return null;
-          var tomb = tombstones[rec.id];
-          if (tomb) {
-            if ((rec.version || 1) > (tomb.version || 1)) delete tombstones[rec.id];
-            else return null;
-          }
           var existing = findAlarm(rec.id);
           if (!existing) {
             var alarm = {
@@ -1967,10 +2004,14 @@
               candidates: sanitizeCandidates(rec.candidates),
               ocrText: "", progress: 0, editing: false, rangAt: null,
               snoozeCount: 0, localDone: false,
+              // Se o usuário atual já removeu este cartão só para si (ex.:
+              // em outra aba), ele entra guardado para a sala, mas oculto.
+              localRemoved: !!localRemovedIds[rec.id],
               version: rec.version || 1, updatedAt: rec.updatedAt || Date.now()
             };
             alarms.push(alarm);
             refreshStatus(alarm);
+            if (alarm.localRemoved) return null;
             if (alarm.status === "ringing") { alarm.rangAt = Date.now(); notify(alarm); }
             if (!silent) {
               if (alarm.sharedStatus === "ready" && alarm.closeAt) {
@@ -1998,6 +2039,7 @@
           existing.candidates = Array.isArray(rec.candidates) ? sanitizeCandidates(rec.candidates) : existing.candidates;
           existing.version = recV;
           existing.updatedAt = rec.updatedAt || Date.now();
+          if (localRemovedIds[existing.id]) existing.localRemoved = true;
           if (closeChanged) {
             // Horário novo vale para todos: zera adiar/feito locais
             existing.triggerAt = existing.closeAt ? existing.closeAt - WARN_MS : null;
@@ -2005,6 +2047,9 @@
             existing.localDone = false;
           }
           refreshStatus(existing);
+          // Editar um torneio que você removeu só para si não o traz de
+          // volta: ele só reaparece se for adicionado de novo.
+          if (existing.localRemoved) return null;
           if (existing.status === "ringing" && !wasRinging) { existing.rangAt = Date.now(); notify(existing); }
           if (!silent && closeChanged && byUser && (!currentUser || byUser !== currentUser.id) && existing.closeAt) {
             toast(ownerName(byUser) + " ajustou " + existing.name +
@@ -2016,22 +2061,28 @@
           return "changed";
         }
 
-        function applyRemoteRemove(msg, silent) {
-          if (!msg || typeof msg.id !== "string" || !SAFE_ID.test(msg.id)) return;
+        // Marca um cartão como removido só para o usuário atual. O registro
+        // continua guardado para a sala (os outros seguem vendo e recebendo
+        // o alarme); aqui ele some da lista e não toca.
+        function markRemovedForMe(id) {
+          if (typeof id !== "string" || !SAFE_ID.test(id)) return null;
+          var existing = findAlarm(id);
+          localRemovedIds[id] = true;
+          if (existing) { existing.localRemoved = true; existing.editing = false; }
+          return existing;
+        }
+        // Aviso de remoção vindo da sala: só vale se foi o próprio usuário
+        // removendo em outra aba. Remoção de outro usuário não mexe na
+        // lista de ninguém mais.
+        function applyRemoveLocal(msg) {
+          if (!currentUser || msg.by !== currentUser.id || msg.user !== currentUser.id) return false;
           var existing = findAlarm(msg.id);
-          if (existing && (existing.version || 1) > (msg.version || 1)) {
-            // Edição mais nova que a remoção: o torneio fica e volta para a sala
-            publishUpsert(existing);
-            return;
+          var wasVisible = existing && !isLocallyRemoved(existing);
+          markRemovedForMe(msg.id);
+          if (wasVisible) {
+            toast(existing.name + " removido só para você — continua na lista dos outros.");
           }
-          tombstones[msg.id] = { id: msg.id, version: msg.version || 1,
-                                 deletedAt: msg.deletedAt || Date.now(), by: msg.by || null };
-          if (existing) {
-            alarms = alarms.filter(function (x) { return String(x.id) !== String(msg.id); });
-            if (!silent) {
-              toast((msg.by ? ownerName(msg.by) + " removeu " : "Removido da sala: ") + existing.name + ".");
-            }
-          }
+          return true;
         }
 
         function handleRoomMessage(msg) {
@@ -2057,15 +2108,19 @@
             updatePresence();
           } else if (msg.type === "upsert") {
             if (applyRemoteAlarm(msg.alarm, msg.by, false)) { render(); syncRinging(); }
-          } else if (msg.type === "remove") {
-            applyRemoteRemove(msg, false);
-            render(); syncRinging();
+          } else if (msg.type === "remove-local") {
+            // Remoção individual: só outra aba do mesmo usuário aplica.
+            // (Mensagens "remove" de versões antigas da página são ignoradas:
+            // ninguém mais apaga o alarme dos outros.)
+            if (applyRemoveLocal(msg)) { render(); syncRinging(); }
           } else if (msg.type === "state") {
             if (msg.to && msg.to !== sessionId) return;
             var news = 0;
-            (msg.tombstones || []).forEach(function (t) {
-              applyRemoteRemove({ id: t.id, version: t.version, deletedAt: t.deletedAt, by: t.by }, true);
-            });
+            // Removidos só para o remetente: só outra aba dele herda isso.
+            if (currentUser && msg.removedFor === currentUser.id &&
+                Array.isArray(msg.localRemovedIds)) {
+              msg.localRemovedIds.slice(0, 200).forEach(markRemovedForMe);
+            }
             (msg.alarms || []).forEach(function (rec) {
               if (applyRemoteAlarm(rec, null, true) === "new") news += 1;
             });
@@ -2136,7 +2191,7 @@
               broadcast({ type: "hello" });
               sendPresence();
               // Reenvia o estado local (cobre adições feitas sem conexão)
-              if (alarms.length || Object.keys(tombstones).length) sendState(null);
+              if (alarms.length) sendState(null);
             });
             client.on("message", function (topic, payload) {
               if (topic !== ROOM_TOPIC) return;
