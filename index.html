@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>Alarme de Late Register</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,45 +13,35 @@
     <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <style>
       :root {
-        color-scheme: light dark;
-        --bg: #e9efe7;
-        --bg-2: #dde7da;
-        --panel: #f7faf5;
-        --panel-2: #eef4ea;
-        --ink: #15241a;
-        --muted: #5a6d5e;
-        --line: #c3d2bf;
+        color-scheme: dark;
+        --bg: #070d0a;
+        --bg-2: #0d1a11;
+        --panel: #101b13;
+        --panel-2: #16241a;
+        --panel-3: #1b2d20;
+        --ink: #f2f5ee;
+        --muted: #a7b8a9;
+        --line: #26392c;
         --felt: #14532d;
+        --felt-deep: #0a2e1a;
         --felt-ink: #eaf5ec;
-        --amber: #b96f06;
-        --amber-bg: #fdf0d8;
-        --red: #b42318;
-        --red-bg: #fdecea;
-        --ok: #177245;
-        --u-felipe: #15803d;
-        --u-rafa: #2563eb;
-        --u-tiago: #9333ea;
-        --shadow: 0 18px 40px rgba(21, 52, 32, .14);
-        --radius: 18px;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0a130e;
-          --bg-2: #0e1c13;
-          --panel: #12211a;
-          --panel-2: #182a20;
-          --ink: #e8f2e9;
-          --muted: #9db3a2;
-          --line: #2a4232;
-          --felt: #0f3d22;
-          --felt-ink: #eaf5ec;
-          --amber: #f2b04a;
-          --amber-bg: #33250f;
-          --red: #ff8a7a;
-          --red-bg: #3a1712;
-          --ok: #5fd598;
-          --shadow: 0 18px 40px rgba(0, 0, 0, .45);
-        }
+        --gold: #e8b34b;
+        --gold-2: #c98f2b;
+        --gold-ink: #241a05;
+        --amber: #f2b04a;
+        --amber-bg: #33250f;
+        --orange-1: #fbbf24;
+        --orange-2: #f97316;
+        --orange-ink: #2a1503;
+        --red: #ff7a6e;
+        --red-solid: #c22f24;
+        --red-bg: #38120d;
+        --ok: #4ade80;
+        --u-felipe: #22c55e;
+        --u-rafa: #3b82f6;
+        --u-tiago: #a855f7;
+        --shadow: 0 22px 48px rgba(0, 0, 0, .5);
+        --radius: 20px;
       }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
@@ -59,223 +49,288 @@
         margin: 0;
         font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
         background:
-          radial-gradient(1100px 520px at 85% -10%, var(--bg-2), transparent 65%),
-          var(--bg);
+          radial-gradient(1200px 560px at 82% -12%, rgba(20, 83, 45, .55), transparent 65%),
+          radial-gradient(900px 500px at -10% 30%, rgba(232, 179, 75, .07), transparent 60%),
+          repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 2px, transparent 2px 5px),
+          linear-gradient(180deg, var(--bg-2), var(--bg) 340px);
         color: var(--ink);
+        min-height: 100vh;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
       button, input, select, summary { font: inherit; }
       button { cursor: pointer; }
       button, input { min-height: 2.5rem; }
-      .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 34px 22px 64px; }
 
       /* ---------- topo ---------- */
-      .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 22px; align-items: stretch; }
+      .hero { display: grid; grid-template-columns: 1.12fr .88fr; gap: 26px; align-items: stretch; }
+      .hero-copy { padding: 8px 0 2px; }
       h1 {
-        margin: 0 0 10px;
-        font-size: clamp(1.9rem, 4.6vw, 3.1rem);
-        line-height: 1.04;
-        letter-spacing: -.02em;
+        margin: 0 0 14px;
+        font-size: clamp(2.1rem, 5vw, 3.5rem);
+        line-height: 1.02;
+        letter-spacing: -.025em;
         font-weight: 800;
       }
-      h1 .hl { color: var(--amber); }
-      .lede { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; max-width: 34rem; }
+      h1 .hl {
+        background: linear-gradient(92deg, var(--orange-1), var(--orange-2));
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .lede { margin: 0; color: var(--muted); font-size: 1.06rem; line-height: 1.6; max-width: 35rem; }
       .lede strong { color: var(--ink); }
       .keep-open {
-        margin-top: 16px; display: inline-flex; align-items: center; gap: 8px;
-        background: var(--amber-bg); color: var(--amber);
-        border: 1px solid var(--amber); border-radius: 18px; max-width: 100%;
-        padding: 7px 14px; font-size: .88rem; font-weight: 700;
+        margin-top: 18px; display: inline-flex; align-items: center; gap: 10px;
+        background: rgba(232, 179, 75, .1); color: var(--amber);
+        border: 1px solid rgba(232, 179, 75, .45); border-radius: 14px; max-width: 100%;
+        padding: 9px 15px; font-size: .9rem; font-weight: 700; line-height: 1.45;
+      }
+      .keep-open .bang {
+        flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+        background: var(--gold); color: var(--gold-ink); font-weight: 900;
+        display: grid; place-items: center; font-size: .85rem;
       }
       .next-card {
-        background: linear-gradient(150deg, var(--felt), #0a2e1a);
-        color: var(--felt-ink); border-radius: var(--radius);
-        padding: 22px 24px; box-shadow: var(--shadow);
-        display: flex; flex-direction: column; justify-content: center; gap: 4px;
-        border: 1px solid rgba(255,255,255,.08);
+        position: relative; overflow: hidden;
+        background: linear-gradient(155deg, #17603a, var(--felt-deep) 72%);
+        color: var(--felt-ink); border-radius: 24px;
+        padding: 26px 28px; box-shadow: var(--shadow);
+        display: flex; flex-direction: column; justify-content: center; gap: 5px;
+        border: 1px solid rgba(232, 179, 75, .35);
       }
-      .next-label { font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
-      .next-name { font-size: 1.25rem; font-weight: 700; line-height: 1.25; word-break: break-word; }
+      .next-card::after {
+        content: "♠"; position: absolute; right: 6px; bottom: -58px;
+        font-size: 190px; line-height: 1; color: rgba(255,255,255,.055);
+        pointer-events: none; font-family: Georgia, serif;
+      }
+      .next-label {
+        font-size: .78rem; font-weight: 800; letter-spacing: .18em;
+        text-transform: uppercase; color: var(--gold);
+      }
+      .next-name { font-size: 1.35rem; font-weight: 800; line-height: 1.25; word-break: break-word; letter-spacing: -.01em; }
       .next-count {
         font-family: "IBM Plex Mono", ui-monospace, monospace;
-        font-size: clamp(2.6rem, 6vw, 3.6rem); font-weight: 700; line-height: 1.05;
-        font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+        font-size: clamp(2.9rem, 6.5vw, 4.1rem); font-weight: 700; line-height: 1.04;
+        font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: #fff;
       }
-      .next-sub { opacity: .82; font-size: .95rem; }
-      .next-card.ringing { background: linear-gradient(150deg, #7a1610, #4d0d09); animation: pulse 1s ease-in-out infinite; }
-      @keyframes pulse { 50% { filter: brightness(1.35); } }
+      .next-sub { opacity: .85; font-size: .96rem; line-height: 1.5; }
+      .next-card.ringing { background: linear-gradient(155deg, #8a1d13, #4d0d09 75%); border-color: rgba(255,122,110,.6); animation: pulse 1s ease-in-out infinite; }
+      .next-card.ringing .next-label { color: #ffb4a8; }
+      @keyframes pulse { 50% { filter: brightness(1.3); } }
       @media (prefers-reduced-motion: reduce) { .next-card.ringing, .card.ringing { animation: none; } }
 
       /* ---------- controles ---------- */
-      .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 4px; align-items: center; }
+      .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 4px; align-items: center; }
       .btn {
-        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-        border-radius: 999px; padding: 9px 18px; font-weight: 700; font-size: .92rem;
-        display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+        border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+        border-radius: 999px; padding: 9px 19px; font-weight: 700; font-size: .93rem;
+        display: inline-flex; align-items: center; gap: 8px; min-height: 45px;
+        transition: border-color .15s, background .15s, transform .1s;
       }
-      .btn:hover { border-color: var(--amber); }
-      .btn.primary { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
-      .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
-      .btn.small { padding: 6px 14px; min-height: 40px; font-size: .86rem; }
+      .btn:hover { border-color: var(--gold-2); background: var(--panel-3); }
+      .btn:active { transform: translateY(1px); }
+      .btn.primary {
+        background: linear-gradient(180deg, var(--gold), var(--gold-2));
+        border-color: var(--gold-2); color: var(--gold-ink);
+      }
+      .btn.primary:hover { filter: brightness(1.07); }
+      .btn.danger { background: var(--red-solid); border-color: var(--red-solid); color: #fff; }
+      .btn.small { padding: 6px 15px; min-height: 40px; font-size: .87rem; }
       .btn:disabled { opacity: .55; cursor: default; }
-      .pill { font-size: .85rem; color: var(--muted); font-weight: 600; }
+      .pill { font-size: .87rem; color: var(--muted); font-weight: 600; }
       .pill b { color: var(--ok); }
 
       /* ---------- layout principal ---------- */
-      .grid { display: grid; grid-template-columns: 400px 1fr; gap: 22px; margin-top: 20px; align-items: start; }
+      .grid { display: grid; grid-template-columns: 402px 1fr; gap: 24px; margin-top: 22px; align-items: start; }
       .panel {
-        background: var(--panel); border: 1px solid var(--line);
-        border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
       }
-      .panel h2 { margin: 0 0 6px; font-size: 1.12rem; letter-spacing: -.01em; }
-      .panel .hint { margin: 0 0 16px; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+      .panel h2 { margin: 0 0 7px; font-size: 1.22rem; letter-spacing: -.015em; font-weight: 800; }
+      .panel .hint { margin: 0 0 18px; color: var(--muted); font-size: .93rem; line-height: 1.55; }
 
       .dropzone {
-        border: 2.5px dashed var(--line); border-radius: 14px;
-        padding: 34px 18px; text-align: center; background: var(--panel-2);
+        border: 2.5px dashed #36503f; border-radius: 16px;
+        padding: 38px 18px; text-align: center;
+        background:
+          radial-gradient(420px 200px at 50% -30%, rgba(20, 83, 45, .5), transparent 70%),
+          var(--panel);
         transition: border-color .15s, background .15s; cursor: pointer; display: block;
       }
-      .dropzone:hover, .dropzone:focus-visible { border-color: var(--amber); outline: none; }
-      .dropzone .big { font-size: 1.18rem; font-weight: 800; margin-bottom: 6px; }
-      .dropzone .small { color: var(--muted); font-size: .92rem; line-height: 1.5; }
+      .dropzone:hover, .dropzone:focus-visible { border-color: var(--gold); outline: none; }
+      .dropzone .big { font-size: 1.28rem; font-weight: 800; margin-bottom: 7px; letter-spacing: -.01em; }
+      .dropzone .small { color: var(--muted); font-size: .93rem; line-height: 1.55; }
       kbd {
         font-family: "IBM Plex Mono", monospace; font-size: .85em; font-weight: 700;
-        background: var(--panel); border: 1px solid var(--line); border-bottom-width: 3px;
-        border-radius: 6px; padding: 1px 7px; white-space: nowrap;
+        background: var(--panel-3); border: 1px solid var(--line); border-bottom-width: 3px;
+        border-radius: 6px; padding: 1px 7px; white-space: nowrap; color: var(--ink);
       }
-      body.dragging .dropzone { border-color: var(--amber); background: var(--amber-bg); }
+      body.dragging .dropzone { border-color: var(--gold); background: var(--amber-bg); }
       .drag-overlay {
         position: fixed; inset: 0; z-index: 50; display: none;
-        background: rgba(10, 30, 18, .72); color: #fff;
+        background: rgba(5, 16, 9, .85); color: #fff;
         align-items: center; justify-content: center; text-align: center;
-        font-size: clamp(1.4rem, 4vw, 2.2rem); font-weight: 800; padding: 24px;
-        pointer-events: none;
+        font-size: clamp(1.5rem, 4vw, 2.3rem); font-weight: 800; padding: 24px;
+        pointer-events: none; letter-spacing: -.01em;
       }
       body.dragging .drag-overlay { display: flex; }
 
-      .steps { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-      .steps li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); font-size: .94rem; line-height: 1.45; }
+      .steps { margin: 20px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+      .steps li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); font-size: .94rem; line-height: 1.5; }
       .steps .n {
-        flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
-        background: var(--felt); color: var(--felt-ink); font-weight: 800; font-size: .85rem;
+        flex: 0 0 auto; width: 27px; height: 27px; border-radius: 50%;
+        background: var(--felt); color: var(--gold); font-weight: 800; font-size: .86rem;
+        border: 1px solid rgba(232,179,75,.5);
         display: grid; place-items: center; margin-top: 1px;
       }
       .steps b { color: var(--ink); }
 
-      .manual { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
-      .manual h3 { margin: 0 0 4px; font-size: 1rem; }
-      .manual p { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
-      .field { display: grid; gap: 5px; margin-bottom: 10px; }
-      .field label { font-size: .82rem; font-weight: 700; color: var(--muted); }
+      .manual { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 20px; }
+      .manual h3 { margin: 0 0 5px; font-size: 1.04rem; font-weight: 800; }
+      .manual p { margin: 0 0 14px; color: var(--muted); font-size: .89rem; line-height: 1.55; }
+      .field { display: grid; gap: 6px; margin-bottom: 12px; }
+      .field label { font-size: .82rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
       .field input {
-        width: 100%; border: 1px solid var(--line); border-radius: 10px;
-        background: var(--panel-2); color: var(--ink); padding: 10px 12px;
+        width: 100%; border: 1px solid var(--line); border-radius: 11px;
+        background: var(--bg-2); color: var(--ink); padding: 11px 13px;
       }
-      .field input:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
+      .field input:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold-2); }
       .mono-input { font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
-      .form-error { color: var(--red); font-size: .88rem; font-weight: 600; min-height: 1.2em; margin: 2px 0 8px; }
+      .form-error { color: var(--red); font-size: .89rem; font-weight: 600; min-height: 1.2em; margin: 2px 0 9px; }
 
       /* ---------- lista de alarmes ---------- */
       .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-      .list-head h2 { margin: 0; font-size: 1.25rem; }
+      .list-head h2 { margin: 0; font-size: 1.38rem; font-weight: 800; letter-spacing: -.015em; }
       .list-meta { color: var(--muted); font-size: .9rem; font-weight: 600; }
-      .cards { display: grid; gap: 14px; margin-top: 16px; }
+      .cards { display: grid; gap: 16px; margin-top: 17px; }
       .empty {
         border: 1.5px dashed var(--line); border-radius: var(--radius);
-        padding: 38px 22px; text-align: center; color: var(--muted); line-height: 1.6;
+        padding: 44px 24px; text-align: center; color: var(--muted); line-height: 1.65;
+        background: rgba(16, 27, 19, .55);
       }
-      .empty .big { color: var(--ink); font-weight: 800; font-size: 1.1rem; margin-bottom: 4px; }
+      .empty .big { color: var(--ink); font-weight: 800; font-size: 1.18rem; margin-bottom: 5px; }
 
+      /* Cartão de torneio: faixa laranja do lobby como título, garantido
+         em dourado, cor de quem adicionou no topo e no chip. */
       .card {
-        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-        padding: 16px; display: grid; grid-template-columns: 104px 1fr; gap: 16px;
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 18px; display: grid; grid-template-columns: 112px 1fr; gap: 18px;
         box-shadow: var(--shadow);
       }
-      .card.ringing { border-color: var(--red); background: var(--red-bg); animation: pulse 1s ease-in-out infinite; }
-      .card.done, .card.expired { opacity: .58; }
+      .card.ringing { border-color: var(--red-solid); background: linear-gradient(180deg, #451510, #2c0f0b); animation: pulse 1s ease-in-out infinite; }
+      .card.done, .card.expired { opacity: .55; }
       .thumb {
-        width: 104px; height: 104px; object-fit: cover; border-radius: 12px;
-        border: 1px solid var(--line); cursor: zoom-in; background: var(--panel-2);
+        width: 112px; height: 112px; object-fit: cover; border-radius: 14px;
+        border: 2px solid var(--owner, var(--line)); cursor: zoom-in; background: var(--panel-2);
       }
       .thumb-placeholder {
-        width: 104px; height: 104px; border-radius: 12px; border: 1px dashed var(--line);
-        display: grid; place-items: center; font-size: 2rem; background: var(--panel-2);
+        width: 112px; height: 112px; border-radius: 14px;
+        display: grid; place-items: center; font-size: 2.4rem; font-weight: 800;
+        background: var(--owner, var(--panel-2)); color: #fff;
       }
       .card-main { min-width: 0; }
-      .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-      .card-name { font-weight: 800; font-size: 1.22rem; line-height: 1.3; word-break: break-word; letter-spacing: -.01em; }
-      .card-name.generic { color: var(--muted); font-size: 1.05rem; }
-      .name-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+      .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .card-name {
+        display: inline-block;
+        background: linear-gradient(92deg, var(--orange-1), var(--orange-2));
+        color: var(--orange-ink);
+        font-weight: 800; font-size: 1.28rem; line-height: 1.25;
+        letter-spacing: .01em; word-break: break-word;
+        padding: 5px 14px 6px; border-radius: 10px;
+        box-shadow: 0 6px 18px rgba(249, 115, 22, .25);
+      }
+      .card-name.generic {
+        background: var(--panel-3); color: var(--muted);
+        font-size: 1.05rem; box-shadow: none;
+      }
+      .name-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
       .name-form input {
-        flex: 1 1 230px; border: 1px solid var(--amber); border-radius: 10px;
-        background: var(--panel-2); color: var(--ink); padding: 10px 12px; font-weight: 700;
+        flex: 1 1 230px; border: 1px solid var(--gold-2); border-radius: 11px;
+        background: var(--bg-2); color: var(--ink); padding: 11px 13px; font-weight: 700;
       }
-      .name-form input:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
+      .name-form input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
       .status {
-        flex: 0 0 auto; font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-        border-radius: 999px; padding: 4px 10px; background: var(--panel-2); color: var(--muted);
-        border: 1px solid var(--line);
+        flex: 0 0 auto; font-size: .73rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+        border-radius: 999px; padding: 5px 12px; background: var(--panel-3); color: var(--muted);
+        border: 1px solid var(--line); margin-top: 3px;
       }
-      .status.active { color: var(--ok); border-color: var(--ok); }
-      .status.ringing { color: #fff; background: var(--red); border-color: var(--red); }
-      .status.needs { color: var(--amber); border-color: var(--amber); background: var(--amber-bg); }
-      .times { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; }
-      .time-box .t-label { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+      .status.active { color: var(--ok); border-color: rgba(74, 222, 128, .55); background: rgba(74, 222, 128, .08); }
+      .status.ringing { color: #fff; background: var(--red-solid); border-color: var(--red-solid); }
+      .status.needs { color: var(--amber); border-color: rgba(232,179,75,.6); background: var(--amber-bg); }
+      .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 11px; }
+      .gtd-chip {
+        display: inline-flex; align-items: baseline; gap: 7px;
+        background: linear-gradient(180deg, rgba(232,179,75,.22), rgba(232,179,75,.1));
+        border: 1.5px solid var(--gold); color: var(--gold);
+        border-radius: 999px; padding: 4px 14px;
+        font-size: .8rem; font-weight: 800; letter-spacing: .08em;
+      }
+      .gtd-chip .gtd-value {
+        font-family: "IBM Plex Mono", monospace; font-size: 1.14rem;
+        letter-spacing: 0; color: #ffd97a; font-variant-numeric: tabular-nums;
+      }
+      .times { display: flex; flex-wrap: wrap; gap: 10px 30px; margin-top: 14px; }
+      .time-box .t-label { font-size: .73rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
       .time-box .t-value {
         font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
-        font-size: 1.5rem; font-weight: 700; line-height: 1.2;
+        font-size: 1.85rem; font-weight: 700; line-height: 1.18; letter-spacing: -.01em;
       }
-      .time-box.alarm .t-value { color: var(--amber); }
+      .time-box.alarm .t-value { color: var(--gold); }
       .card.ringing .time-box.alarm .t-value { color: var(--red); }
-      .time-box .t-sub { font-size: .85rem; color: var(--muted); font-weight: 600; }
-      .card-note { margin-top: 8px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+      .time-box .t-sub { font-size: .86rem; color: var(--muted); font-weight: 600; }
+      .card-note { margin: 10px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
       .card-note.warn { color: var(--amber); font-weight: 700; }
-      .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-      .alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; font-size: .86rem; color: var(--muted); font-weight: 600; }
+      .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+      .alts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 13px; font-size: .87rem; color: var(--muted); font-weight: 600; }
       .alt-btn {
-        border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
-        border-radius: 999px; padding: 5px 12px; font-weight: 700; min-height: 36px;
-        font-family: "IBM Plex Mono", monospace; font-size: .85rem;
+        border: 1px solid var(--line); background: var(--panel-3); color: var(--ink);
+        border-radius: 999px; padding: 5px 13px; font-weight: 700; min-height: 37px;
+        font-family: "IBM Plex Mono", monospace; font-size: .86rem;
       }
-      .alt-btn:hover { border-color: var(--amber); }
-      .reading { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); font-weight: 600; }
+      .alt-btn:hover { border-color: var(--gold); }
+      .reading { display: flex; align-items: center; gap: 12px; margin-top: 13px; color: var(--muted); font-weight: 600; }
       .spinner {
-        width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto;
-        border: 3px solid var(--line); border-top-color: var(--amber);
+        width: 23px; height: 23px; border-radius: 50%; flex: 0 0 auto;
+        border: 3px solid var(--line); border-top-color: var(--gold);
         animation: spin .8s linear infinite;
       }
       @keyframes spin { to { transform: rotate(360deg); } }
-      .progress-track { height: 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; margin-top: 10px; }
-      .progress-bar { height: 100%; width: 0%; background: var(--amber); transition: width .3s; }
-      .needs-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
-      .needs-form input {
-        border: 1px solid var(--amber); border-radius: 10px; background: var(--panel-2);
-        color: var(--ink); padding: 10px 12px; width: 170px;
-        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+      .progress-track { height: 8px; border-radius: 99px; background: var(--bg-2); border: 1px solid var(--line); overflow: hidden; margin-top: 11px; }
+      .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--orange-1), var(--orange-2)); transition: width .3s; }
+      .needs-form, .complete-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; align-items: center; }
+      .needs-form input, .complete-form input {
+        border: 1px solid var(--gold-2); border-radius: 11px; background: var(--bg-2);
+        color: var(--ink); padding: 11px 13px; width: 150px;
+        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; font-weight: 700;
       }
-      .edit-form { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+      .complete-form input:focus, .needs-form input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+      .complete-form .cf-label { font-size: .85rem; font-weight: 800; color: var(--muted); }
+      .edit-form { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 10px; }
       .edit-grid { display: grid; grid-template-columns: 1fr 170px; gap: 10px; }
-      details.ocr-text { margin-top: 12px; }
-      details.ocr-text summary { cursor: pointer; color: var(--muted); font-size: .85rem; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+      .edit-grid .field { margin-bottom: 0; }
+      details.ocr-text { margin-top: 13px; }
+      details.ocr-text summary { cursor: pointer; color: var(--muted); font-size: .86rem; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
       details.ocr-text pre {
-        white-space: pre-wrap; word-break: break-word; background: var(--panel-2);
-        border: 1px solid var(--line); border-radius: 10px; padding: 12px;
-        font-size: .8rem; line-height: 1.5; max-height: 220px; overflow: auto; margin: 6px 0 0;
+        white-space: pre-wrap; word-break: break-word; background: var(--bg-2);
+        border: 1px solid var(--line); border-radius: 11px; padding: 13px;
+        font-size: .81rem; line-height: 1.55; max-height: 220px; overflow: auto; margin: 6px 0 0;
       }
       .toast {
-        position: fixed; left: 50%; bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        position: fixed; left: 50%; bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         transform: translate(-50%, 20px); z-index: 60; opacity: 0; pointer-events: none;
-        background: var(--felt); color: var(--felt-ink); font-weight: 700;
-        border-radius: 999px; padding: 12px 22px; box-shadow: var(--shadow);
+        background: linear-gradient(180deg, #1d6a41, var(--felt)); color: #fff; font-weight: 700;
+        border: 1px solid rgba(232,179,75,.5);
+        border-radius: 18px; padding: 13px 24px; box-shadow: var(--shadow); line-height: 1.45;
         transition: opacity .25s, transform .25s; max-width: calc(100vw - 32px); text-align: center;
       }
       .toast.show { opacity: 1; transform: translate(-50%, 0); }
       .lightbox {
-        position: fixed; inset: 0; z-index: 70; background: rgba(5, 12, 8, .88);
+        position: fixed; inset: 0; z-index: 70; background: rgba(3, 8, 5, .92);
         display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
       }
       .lightbox.open { display: flex; }
-      .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+      .lightbox img { max-width: 100%; max-height: 100%; border-radius: 14px; }
 
       /* ---------- tela de senha ---------- */
       body.locked .wrap { display: none; }
@@ -283,47 +338,58 @@
         position: fixed; inset: 0; z-index: 80; display: none;
         align-items: center; justify-content: center; padding: 20px;
         background:
-          radial-gradient(900px 500px at 85% -10%, rgba(242, 176, 74, .22), transparent 65%),
-          linear-gradient(155deg, #14532d, #0a2e1a 70%);
+          radial-gradient(900px 520px at 85% -10%, rgba(232, 179, 75, .16), transparent 65%),
+          radial-gradient(1000px 700px at 50% 115%, rgba(20, 83, 45, .65), transparent 70%),
+          repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 2px, transparent 2px 5px),
+          linear-gradient(160deg, #0d2114, #060c08 72%);
       }
       body.locked .gate { display: flex; }
       .gate-card {
-        width: 100%; max-width: 400px; background: var(--panel); color: var(--ink);
-        border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow);
-        padding: 30px 28px 26px; text-align: center;
+        position: relative; overflow: hidden;
+        width: 100%; max-width: 410px; background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        color: var(--ink);
+        border: 1px solid rgba(232,179,75,.4); border-radius: 26px; box-shadow: var(--shadow);
+        padding: 36px 30px 30px; text-align: center;
+      }
+      .gate-card::after {
+        content: "♠"; position: absolute; right: -14px; top: -52px;
+        font-size: 150px; line-height: 1; color: rgba(255,255,255,.04);
+        pointer-events: none; font-family: Georgia, serif;
       }
       .gate-lock {
-        width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%;
-        background: var(--felt); color: var(--felt-ink); display: grid; place-items: center;
+        width: 60px; height: 60px; margin: 0 auto 18px; border-radius: 50%;
+        background: linear-gradient(180deg, #1d6a41, var(--felt-deep));
+        border: 1.5px solid var(--gold); color: var(--gold);
+        display: grid; place-items: center;
       }
-      .gate-lock svg { width: 26px; height: 26px; }
-      .gate-card h1 { font-size: 1.55rem; margin: 0 0 8px; }
-      .gate-card p { margin: 0 0 20px; color: var(--muted); line-height: 1.55; font-size: .96rem; }
-      .gate-form { display: grid; gap: 12px; text-align: left; }
+      .gate-lock svg { width: 27px; height: 27px; }
+      .gate-card h1 { font-size: 1.62rem; margin: 0 0 9px; letter-spacing: -.02em; }
+      .gate-card p { margin: 0 0 22px; color: var(--muted); line-height: 1.6; font-size: .97rem; }
+      .gate-form { display: grid; gap: 13px; text-align: left; position: relative; z-index: 1; }
       .gate-form label { font-size: .82rem; font-weight: 700; color: var(--muted); }
       .gate-form input {
-        width: 100%; border: 1.5px solid var(--line); border-radius: 12px;
-        background: var(--panel-2); color: var(--ink); padding: 13px 14px; font-size: 1.05rem;
+        width: 100%; border: 1.5px solid var(--line); border-radius: 13px;
+        background: var(--bg-2); color: var(--ink); padding: 14px 15px; font-size: 1.06rem;
       }
-      .gate-form input:focus { outline: 2px solid var(--amber); outline-offset: 1px; border-color: var(--amber); }
-      .gate-form .btn { justify-content: center; width: 100%; padding: 12px 18px; font-size: 1rem; }
-      .gate-error { color: var(--red); font-weight: 700; font-size: .9rem; min-height: 1.25em; text-align: center; margin: 0; }
+      .gate-form input:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold-2); }
+      .gate-form .btn { justify-content: center; width: 100%; padding: 13px 18px; font-size: 1.02rem; }
+      .gate-error { color: var(--red); font-weight: 700; font-size: .91rem; min-height: 1.25em; text-align: center; margin: 0; }
       .gate-card.shake { animation: shake .4s ease-in-out; }
       @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
       @media (prefers-reduced-motion: reduce) { .gate-card.shake { animation: none; } }
 
       /* ---------- adiar (snooze) ---------- */
-      .snooze-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-      .snooze-label { font-weight: 800; font-size: .9rem; }
-      .btn.snooze { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); min-width: 74px; justify-content: center; }
-      .btn.snooze:hover { background: var(--amber); color: #fff; }
-      .next-actions { display: none; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .snooze-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 15px; }
+      .snooze-label { font-weight: 800; font-size: .91rem; }
+      .btn.snooze { background: var(--amber-bg); border-color: var(--gold-2); color: var(--amber); min-width: 76px; justify-content: center; }
+      .btn.snooze:hover { background: var(--gold); color: var(--gold-ink); }
+      .next-actions { display: none; flex-wrap: wrap; gap: 8px; margin-top: 16px; position: relative; z-index: 1; }
       .next-actions.show { display: flex; }
       .next-actions .snooze-label { color: var(--felt-ink); align-self: center; }
       .next-btn {
         border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12);
-        color: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 800;
-        min-height: 44px; min-width: 72px;
+        color: #fff; border-radius: 999px; padding: 8px 17px; font-weight: 800;
+        min-height: 45px; min-width: 74px;
       }
       .next-btn:hover { background: rgba(255,255,255,.28); }
       .next-btn.stop { background: #fff; color: #7a1610; border-color: #fff; }
@@ -334,38 +400,187 @@
       .owner-tiago { --owner: var(--u-tiago); }
       .card { border-top: 5px solid var(--owner, var(--line)); }
       .owner-chip {
-        display: inline-flex; align-items: center; gap: 7px; margin-top: 8px;
+        display: inline-flex; align-items: center; gap: 7px;
         background: var(--owner, var(--muted)); color: #fff;
-        border-radius: 999px; padding: 3px 11px; font-size: .78rem; font-weight: 800;
+        border-radius: 999px; padding: 4px 13px; font-size: .79rem; font-weight: 800;
       }
       .owner-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: 0 0 auto; }
-      .thumb-placeholder { background: var(--owner, var(--panel-2)); color: #fff; font-weight: 800; border-color: transparent; }
-      .room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
-      .room-status { font-size: .88rem; font-weight: 700; color: var(--muted); }
+      .room-bar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px; margin-top: 18px;
+        background: rgba(16, 27, 19, .7); border: 1px solid var(--line);
+        border-radius: 16px; padding: 13px 17px;
+      }
+      .room-status { font-size: .9rem; font-weight: 700; color: var(--muted); }
       .room-status b { color: var(--ok); }
       .room-status.off b { color: var(--red); }
-      .presence { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+      .presence { display: inline-flex; flex-wrap: wrap; gap: 7px; }
       .presence-chip {
         display: inline-flex; align-items: center; gap: 7px;
         border: 1px solid var(--line); background: var(--panel); color: var(--muted);
-        border-radius: 999px; padding: 4px 11px; font-size: .82rem; font-weight: 700;
+        border-radius: 999px; padding: 5px 13px; font-size: .84rem; font-weight: 700;
       }
-      .presence-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--owner, var(--muted)); opacity: .3; flex: 0 0 auto; }
-      .presence-chip.online { color: var(--ink); border-color: var(--owner, var(--line)); }
+      .presence-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--owner, var(--muted)); opacity: .28; flex: 0 0 auto; }
+      .presence-chip.online { color: var(--ink); border-color: var(--owner, var(--line)); box-shadow: inset 0 0 0 1px var(--owner, transparent); }
       .presence-chip.online .dot { opacity: 1; }
-      .room-note { color: var(--muted); font-size: .85rem; }
+      .room-note { color: var(--muted); font-size: .86rem; line-height: 1.5; flex: 1 1 260px; }
 
-      @media (max-width: 900px) {
+
+      /* ---------- tipo do alarme (MLR / Early / late) ---------- */
+      .kind-chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        border-radius: 999px; padding: 4px 13px;
+        font-size: .79rem; font-weight: 800; letter-spacing: .02em;
+        border: 1.5px solid var(--line); color: var(--muted); background: var(--panel);
+      }
+      .kind-chip.kind-mlr {
+        background: linear-gradient(180deg, var(--gold), var(--gold-2));
+        border-color: var(--gold-2); color: var(--gold-ink);
+      }
+      .kind-chip.kind-early {
+        background: rgba(45, 212, 191, .14); border-color: #2dd4bf; color: #5eead4;
+      }
+
+      /* ---------- abas ---------- */
+      .tabs {
+        display: flex; gap: 6px; margin-top: 22px; padding: 6px;
+        background: rgba(16, 27, 19, .8); border: 1px solid var(--line);
+        border-radius: 999px; width: fit-content; max-width: 100%;
+      }
+      .tab-btn {
+        border: 1px solid transparent; background: transparent; color: var(--muted);
+        border-radius: 999px; padding: 10px 22px; font-weight: 800; font-size: .98rem;
+        display: inline-flex; align-items: center; gap: 9px; min-height: 46px;
+        transition: background .15s, color .15s;
+      }
+      .tab-btn:hover { color: var(--ink); }
+      .tab-btn.active {
+        background: linear-gradient(180deg, #1d6a41, var(--felt));
+        color: #fff; border-color: rgba(232,179,75,.55);
+      }
+      .tab-badge {
+        background: var(--gold); color: var(--gold-ink); border-radius: 999px;
+        font-size: .76rem; font-weight: 900; padding: 1px 9px; line-height: 1.5;
+      }
+      .tab-panel[hidden] { display: none; }
+
+      /* ---------- grade: torneios do dia ---------- */
+      .grade { margin-top: 22px; }
+      .grade-head {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+      }
+      .grade-head h2 { margin: 0; font-size: 1.38rem; font-weight: 800; letter-spacing: -.015em; }
+      .grade-status { color: var(--muted); font-size: .9rem; font-weight: 600; flex: 1 1 220px; }
+      .grade-status b { color: var(--ok); }
+      .grade-filters {
+        display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center;
+      }
+      .grade-filters .search { flex: 1 1 240px; }
+      .grade-filters input, .grade-filters select, .field select {
+        border: 1px solid var(--line); border-radius: 11px;
+        background: var(--bg-2); color: var(--ink); padding: 11px 13px; min-height: 46px;
+      }
+      .grade-filters input { width: 100%; }
+      .grade-filters input:focus, .grade-filters select:focus, .field select:focus {
+        outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold-2);
+      }
+      .grade-day {
+        margin: 26px 0 12px; font-size: .82rem; font-weight: 900;
+        letter-spacing: .14em; text-transform: uppercase; color: var(--gold);
+        display: flex; align-items: center; gap: 14px;
+      }
+      .grade-day::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .grade-list { display: grid; gap: 11px; }
+      .grade-row {
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line); border-radius: 16px;
+        padding: 15px 17px; display: grid;
+        grid-template-columns: 118px 1fr auto; gap: 8px 20px; align-items: center;
+        box-shadow: 0 10px 26px rgba(0,0,0,.35);
+      }
+      .grade-row.selected { border-color: rgba(232,179,75,.55); }
+      .grade-times { display: grid; gap: 3px; }
+      .grade-start {
+        font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums;
+        font-size: 1.55rem; font-weight: 700; line-height: 1.1; color: #fff;
+      }
+      .grade-start .tz { font-size: .72rem; color: var(--muted); font-weight: 700; letter-spacing: .06em; }
+      .grade-mlr-time { font-size: .84rem; color: var(--muted); font-weight: 600; line-height: 1.45; }
+      .grade-mlr-time b { color: var(--gold); font-family: "IBM Plex Mono", monospace; }
+      .grade-main { min-width: 0; display: grid; gap: 8px; }
+      .grade-name {
+        font-weight: 800; font-size: 1.14rem; letter-spacing: -.01em;
+        word-break: break-word; line-height: 1.25;
+      }
+      .grade-name .hash { color: var(--orange-2); }
+      .grade-chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+      .g-chip {
+        display: inline-flex; align-items: baseline; gap: 6px;
+        border: 1px solid var(--line); background: var(--panel);
+        border-radius: 999px; padding: 3px 12px;
+        font-size: .8rem; font-weight: 700; color: var(--muted);
+      }
+      .g-chip .v { color: var(--ink); font-family: "IBM Plex Mono", monospace; font-weight: 700; }
+      .g-chip.buyin .v { color: #ffd97a; }
+      .g-chip.gtd { border-color: rgba(232,179,75,.6); color: var(--gold); }
+      .g-chip.gtd .v { color: #ffd97a; font-size: .95rem; }
+      .g-chip.live { color: var(--ok); border-color: rgba(74,222,128,.5); }
+      .grade-actions { display: flex; flex-direction: column; gap: 8px; min-width: 168px; }
+      .grade-btn {
+        border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
+        border-radius: 12px; padding: 9px 14px; font-weight: 800; font-size: .92rem;
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        min-height: 46px; text-align: left; transition: border-color .15s, background .15s;
+      }
+      .grade-btn .sub { display: block; font-size: .74rem; font-weight: 600; color: var(--muted); margin-top: 1px; }
+      .grade-btn:hover:not(:disabled) { border-color: var(--gold); }
+      .grade-btn:disabled { opacity: .45; cursor: default; }
+      .grade-btn .check {
+        flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+        border: 2px solid var(--line); display: grid; place-items: center;
+        font-size: .8rem; font-weight: 900; color: transparent;
+      }
+      .grade-btn.on-mlr {
+        background: linear-gradient(180deg, rgba(232,179,75,.28), rgba(232,179,75,.14));
+        border-color: var(--gold); color: #ffe1a1;
+      }
+      .grade-btn.on-mlr .check { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+      .grade-btn.on-early {
+        background: rgba(45, 212, 191, .16); border-color: #2dd4bf; color: #99f6e4;
+      }
+      .grade-btn.on-early .check { background: #2dd4bf; border-color: #2dd4bf; color: #04241f; }
+      .grade-btn .by { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 800; }
+      .grade-btn .by .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--owner, var(--muted)); }
+      .grade-empty, .grade-error {
+        border: 1.5px dashed var(--line); border-radius: var(--radius);
+        padding: 40px 24px; text-align: center; color: var(--muted); line-height: 1.65;
+        background: rgba(16, 27, 19, .55); margin-top: 18px;
+      }
+      .grade-error { border-color: rgba(255,122,110,.55); color: var(--ink); }
+      .grade-error .big, .grade-empty .big { font-weight: 800; font-size: 1.14rem; margin-bottom: 5px; color: var(--ink); }
+      .grade-error .btn { margin-top: 16px; }
+      .grade-loading { display: flex; align-items: center; gap: 13px; margin-top: 22px; color: var(--muted); font-weight: 700; }
+
+      @media (max-width: 920px) {
         .hero { grid-template-columns: 1fr; }
         .grid { grid-template-columns: 1fr; }
-        .wrap { padding: 20px 14px 48px; }
+        .wrap { padding: 24px 15px 52px; }
       }
       @media (max-width: 540px) {
-        .card { grid-template-columns: 72px 1fr; gap: 12px; padding: 14px; }
-        .thumb, .thumb-placeholder { width: 72px; height: 72px; }
-        .time-box .t-value { font-size: 1.28rem; }
+        .card { grid-template-columns: 76px 1fr; gap: 13px; padding: 15px; }
+        .thumb, .thumb-placeholder { width: 76px; height: 76px; border-radius: 12px; }
+        .thumb-placeholder { font-size: 1.8rem; }
+        .card-name { font-size: 1.12rem; padding: 4px 11px 5px; }
+        .time-box .t-value { font-size: 1.45rem; }
         .edit-grid { grid-template-columns: 1fr; }
-        .needs-form input { width: 100%; }
+        .needs-form input, .complete-form input { width: 100%; }
+        .next-card { padding: 22px 20px; }
+        .panel { padding: 20px 17px; }
+        .tabs { width: 100%; }
+        .tab-btn { flex: 1; justify-content: center; padding: 10px 10px; }
+        .grade-row { grid-template-columns: 92px 1fr; padding: 14px; }
+        .grade-actions { grid-column: 1 / -1; flex-direction: row; min-width: 0; }
+        .grade-actions .grade-btn { flex: 1; }
+        .grade-start { font-size: 1.3rem; }
       }
     </style>
   </head>
@@ -392,21 +607,24 @@
 
     <main class="wrap" id="appMain" aria-hidden="true" inert>
       <section class="hero">
-        <div>
-          <h1>Cole o print.<br />O alarme <span class="hl">se monta sozinho.</span></h1>
+        <div class="hero-copy">
+          <h1>Escolha na grade.<br />O alarme <span class="hl">se monta sozinho.</span></h1>
           <p class="lede">
-            Cole ou arraste quantos prints do lobby quiser, um atrás do outro.
-            Cada um vira um alarme que toca <strong>5 minutos antes</strong> de o
-            late register fechar — e aparece na hora para os três, com a cor de
-            quem adicionou. <strong>Adicionar vale para todos; remover vale só para você.</strong>
+            Escolha na grade do dia ou cole prints do lobby, um atrás do outro.
+            Cada um vira um cartão com <strong>nome, buy-in e garantido</strong>:
+            na grade, <strong>MLR</strong> toca 4 minutos antes de fechar o late e
+            <strong>Early register</strong> 10 minutos antes do start; pelo print, o alarme
+            toca <strong>5 minutos antes</strong> do fechamento. Tudo aparece na hora para
+            os três, com a cor de quem adicionou.
+            <strong>Adicionar vale para todos; remover vale só para você.</strong>
           </p>
-          <span class="keep-open">⚠ Mantenha esta aba aberta — a lista vive só enquanto alguém estiver na sala; se os 3 fecharem, ela some</span>
+          <span class="keep-open"><span class="bang" aria-hidden="true">!</span> Mantenha esta aba aberta — a lista vive só enquanto alguém estiver na sala; se os 3 fecharem, ela some</span>
         </div>
         <div class="next-card" id="nextCard" aria-live="polite">
           <div class="next-label" id="nextLabel">Próximo alarme</div>
           <div class="next-name" id="nextName">Nenhum alarme ativo ainda</div>
           <div class="next-count" id="nextCount">--:--:--</div>
-          <div class="next-sub" id="nextSub">Cole o primeiro print para começar.</div>
+          <div class="next-sub" id="nextSub">Marque um torneio na grade ou cole um print para começar.</div>
           <div class="next-actions" id="nextActions">
             <button class="next-btn stop" type="button" id="nextDoneBtn">Já entrei — parar</button>
             <span class="snooze-label">Adiar:</span>
@@ -418,7 +636,7 @@
       </section>
 
       <div class="toolbar">
-        <button class="btn primary" id="soundBtn" type="button">🔔 Ativar som do alarme</button>
+        <button class="btn primary" id="soundBtn" type="button">Ativar som do alarme</button>
         <button class="btn" id="testBtn" type="button">Testar som</button>
         <button class="btn" id="notifyBtn" type="button">Permitir notificação do navegador</button>
         <span class="pill" id="soundStatus">Som ainda não ativado — clique no botão para o alarme poder tocar.</span>
@@ -430,10 +648,55 @@
         <span class="room-note">Adicionar e editar vale para todos. Remover, adiar e “já entrei” valem só para você — remover tira o alarme da sua lista, mas ele continua para os outros.</span>
       </div>
 
+      <nav class="tabs" role="tablist" aria-label="Abas do app">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true"
+                id="tabBtnGrade" data-tab="grade">Torneios do dia</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false"
+                id="tabBtnAlarms" data-tab="alarms">Alarmes
+          <span class="tab-badge" id="alarmsBadge" hidden>0</span></button>
+      </nav>
+
+      <section class="grade tab-panel" id="tabGrade" role="tabpanel" aria-label="Torneios do dia">
+        <div class="grade-head">
+          <h2>Torneios do dia</h2>
+          <span class="grade-status" id="gradeStatus">Grade do Suprema de hoje e amanhã (horário de Brasília).</span>
+          <button class="btn small" type="button" id="gradeRefreshBtn">Atualizar grade</button>
+        </div>
+        <p class="hint" style="color:var(--muted);line-height:1.55;margin:10px 0 0">
+          Marque <b style="color:var(--gold)">MLR</b> para o alarme tocar <b>4 minutos antes</b> de fechar o
+          late register, <b style="color:#5eead4">Early register</b> para tocar <b>10 minutos antes</b> do
+          start — um, outro ou os dois. O alarme entra na lista compartilhada com a sua cor;
+          desmarcar tira só da sua lista.
+        </p>
+        <div class="grade-filters">
+          <div class="search">
+            <input type="search" id="gradeSearch" placeholder="Buscar por nome (ex.: FS Plus, Battle, WarmUp…)"
+                   aria-label="Buscar torneio por nome" autocomplete="off" />
+          </div>
+          <select id="gradeBuyin" aria-label="Faixa de buy-in">
+            <option value="">Buy-in: todos</option>
+            <option value="0-5">Até 5</option>
+            <option value="5-15">5 a 15</option>
+            <option value="15-55">15 a 55</option>
+            <option value="55-150">55 a 150</option>
+            <option value="150-999999">150+</option>
+          </select>
+          <select id="gradeType" aria-label="Modalidade">
+            <option value="">Modalidade: todas</option>
+            <option value="NLH">NLH</option>
+            <option value="PLO">PLO</option>
+          </select>
+        </div>
+        <div id="gradeBody">
+          <div class="grade-loading"><span class="spinner"></span><span>Carregando a grade do Suprema…</span></div>
+        </div>
+      </section>
+
+      <div class="tab-panel" id="tabAlarms" role="tabpanel" aria-label="Alarmes e prints" hidden>
       <div class="grid">
         <section class="panel" aria-label="Adicionar alarmes">
           <h2>Adicionar torneios</h2>
-          <p class="hint">Um print por torneio. Pode colar vários em sequência ou arrastar vários arquivos de uma vez — cada um entra na lista compartilhada, com a sua cor, sem apagar os dos outros.</p>
+          <p class="hint">Um print por torneio, mostrando a faixa laranja, o buy-in e o GTD. Pode colar vários em sequência ou arrastar vários arquivos de uma vez — cada um entra na lista compartilhada, com a sua cor, sem apagar os dos outros.</p>
 
           <label class="dropzone" id="dropzone" for="fileInput" tabindex="0" role="button" aria-label="Selecionar prints dos torneios">
             <div class="big">Cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
@@ -442,9 +705,9 @@
           <input type="file" id="fileInput" accept="image/*" multiple hidden />
 
           <ol class="steps">
-            <li><span class="n">1</span><span>Abra o lobby do torneio e tire o print mostrando a <b>faixa laranja com o nome</b>, o <b>buy-in</b> e <b>quanto falta</b> para o late register fechar.</span></li>
+            <li><span class="n">1</span><span>Abra o lobby do torneio e tire o print mostrando a <b>faixa laranja com o nome</b>, o <b>buy-in</b>, o <b>GTD</b> e <b>quanto falta</b> para o late register fechar.</span></li>
             <li><span class="n">2</span><span>Cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd>. Repita para cada torneio da grade.</span></li>
-            <li><span class="n">3</span><span>Confira o <b>título de cada cartão</b> — nome da faixa laranja + buy-in, ex.: <b>FS PLUS 5</b> — e o tempo lido. O alarme toca <b>5 minutos antes</b> do fechamento.</span></li>
+            <li><span class="n">3</span><span>Confira cada cartão — título <b>nome + buy-in</b> (ex.: <b>FS PLUS 5</b>), <b>GTD</b> em destaque e o tempo lido. O alarme toca <b>5 minutos antes</b> do fechamento.</span></li>
           </ol>
 
           <div class="manual">
@@ -456,7 +719,19 @@
                 <input id="manualName" type="text" placeholder="Ex.: FS PLUS 5" autocomplete="off" required />
               </div>
               <div class="field">
-                <label for="manualTime">Tempo restante (h:mm:ss ou mm:ss)</label>
+                <label for="manualGtd">Garantido (GTD) — opcional</label>
+                <input id="manualGtd" class="mono-input" type="text" placeholder="Ex.: 6k" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="manualKind">Tipo de alarme</label>
+                <select id="manualKind">
+                  <option value="late">Late register — toca 5 min antes de fechar</option>
+                  <option value="mlr">MLR — toca 4 min antes de fechar</option>
+                  <option value="early">Early register — toca 10 min antes do start</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="manualTime">Tempo restante até fechar / começar (h:mm:ss ou mm:ss)</label>
                 <input id="manualTime" class="mono-input" type="text" placeholder="Ex.: 1:23:45" autocomplete="off" inputmode="numeric" />
               </div>
               <div class="form-error" id="manualError" role="alert"></div>
@@ -479,6 +754,7 @@
           </div>
         </section>
       </div>
+      </div>
     </main>
 
     <div class="toast" id="toast" role="status"></div>
@@ -489,6 +765,19 @@
         "use strict";
 
         var WARN_MS = 5 * 60 * 1000;
+        var ALARM_KINDS = {
+          late:  { label: "Late register",  warnMin: 5,
+                   targetLabel: "Late register fecha em", targetVerb: "fecha" },
+          mlr:   { label: "MLR",            warnMin: 4,
+                   targetLabel: "MLR fecha em",           targetVerb: "fecha" },
+          early: { label: "Early register", warnMin: 10,
+                   targetLabel: "Torneio começa em",      targetVerb: "começa" }
+        };
+        function alarmKind(a) {
+          return ALARM_KINDS[a && a.kind] ? a.kind : "late";
+        }
+        function kindInfo(a) { return ALARM_KINDS[alarmKind(a)]; }
+        function warnMsFor(a) { return kindInfo(a).warnMin * 60 * 1000; }
         var alarms = [];
         var seq = 0;
         var ocrQueue = [];
@@ -837,19 +1126,65 @@
           return !a.nameFromOcr || /^Torneio do /.test(a.name || "") || /^Lendo print/.test(a.name || "");
         }
 
-        /* Buy-in do print, para montar o título "<NOME> <buy-in>"
-           (ex.: faixa laranja "#FS Plus" + Buy-in 5 → "FS PLUS 5"). */
+        /* Buy-in e garantido (GTD) do print.
+           No cartão do lobby, abaixo da faixa laranja, fica "Buy-in" com o
+           valor logo abaixo (ex.: 5) e "GTD" com o garantido ao lado
+           (ex.: 6k), depois jogadores (220/614), formato e o contador.
+           Título do cartão: "<NOME> <buy-in>" (ex.: "FS PLUS 5") e o
+           garantido aparece em destaque no cartão ("GTD 6k").
+           A leitura é tolerante às confusões comuns do OCR nesses rótulos
+           pequenos ("Buy-1n", "8uy-in", "Buy in", "GID"...) e nunca confunde
+           o valor com o GTD, com jogadores (x/y) nem com o tempo. */
         function formatBuyIn(value) {
           if (!isFinite(value) || value <= 0) return null;
           if (Math.round(value) === value) return String(Math.round(value));
           return value.toFixed(2).replace(".", ",");
         }
-        function parseBuyInNumber(raw) {
-          var m = String(raw || "").trim().match(/^(?:R\$|\$|€)?\s*(\d+(?:[.,]\d{1,2})?)$/i);
-          if (!m) return null;
-          var v = parseFloat(m[1].replace(",", "."));
+        // Aceita 5, 5,50, 5.50, 11, 22, 55, 109, $5, R$ 5, (5), 5. e também
+        // confusões de OCR dentro do número (1O9, S,50, l1). Rejeita GTD
+        // com k, jogadores (220/614), tempos (00:13:29) e percentuais.
+        function parseBuyInNumber(raw, allowConfusableOnly) {
+          var t = String(raw || "").trim()
+            .replace(/^(?:R\$|\$|€)\s*/i, "")
+            .replace(/^[\(\[\{]+/, "").replace(/[\)\]\}\.,;:!?]+$/, "");
+          if (!t || /[kK%\/:]$/.test(t) || /[\/:]/.test(t)) return null;
+          if (!/^[0-9OoIl|SsBbZz]+(?:[.,][0-9OoIl|SsBbZz]{1,2})?$/.test(t)) return null;
+          if (!/\d/.test(t) && !allowConfusableOnly) return null;
+          var mapped = t.replace(/[Oo]/g, "0").replace(/[Il|]/g, "1")
+            .replace(/[Ss]/g, "5").replace(/[Bb]/g, "8").replace(/[Zz]/g, "2");
+          var v = parseFloat(mapped.replace(",", "."));
           if (!isFinite(v) || v <= 0 || v > 100000) return null;
           return v;
+        }
+        // Garantido: 6k, 20k, 1,5k, 500, 6.000, 20.000, 100k, R$ 6k.
+        // Devolve o rótulo normalizado ("6k", "20k", "1,5k", "500").
+        function parseGtdLabel(raw) {
+          var t = String(raw || "").trim().toLowerCase()
+            .replace(/^(?:gtd|gid|gto|gt0|garantido)\s*[:\-]?\s*/i, "")
+            .replace(/^(?:R\$|\$|€)\s*/i, "")
+            .replace(/^[\(\[\{]+/, "").replace(/[\)\]\}\.,;:!?]+$/, "")
+            .replace(/\s+/g, "");
+          if (!t || /[\/:]/.test(t)) return null;
+          var m = t.match(/^([0-9OoIl|]+(?:[.,][0-9OoIl|]{1,3})?)(k)?$/);
+          if (!m || !/\d/.test(m[1])) return null;
+          var num = m[1].replace(/[Oo]/g, "0").replace(/[Il|]/g, "1");
+          var v;
+          if (m[2]) {
+            v = parseFloat(num.replace(",", "."));
+            if (!isFinite(v) || v <= 0 || v > 100000) return null;
+            var ks = (Math.round(v * 10) / 10).toString().replace(".", ",").replace(/,0$/, "");
+            return ks + "k";
+          }
+          // Sem k: 6.000 / 20.000 são milhares; 6,5 sem k não é garantido.
+          if (/^\d{1,3}(?:[.,]\d{3})+$/.test(num)) v = parseFloat(num.replace(/[.,]/g, ""));
+          else if (/^\d+$/.test(num)) v = parseFloat(num);
+          else return null;
+          if (!isFinite(v) || v <= 0 || v > 100000000) return null;
+          if (v >= 1000) {
+            var kv = Math.round((v / 1000) * 10) / 10;
+            return kv.toString().replace(".", ",").replace(/,0$/, "") + "k";
+          }
+          return String(Math.round(v));
         }
         function ocrWords(ocrData) {
           var words = [];
@@ -866,50 +1201,208 @@
           }
           return words;
         }
-        function extractBuyIn(text, ocrData) {
-          var words = ocrWords(ocrData);
-          var anchor = null;
+        function editDistance(a, b) {
+          var prev = [], cur = [], i, j;
+          for (j = 0; j <= b.length; j++) prev[j] = j;
+          for (i = 1; i <= a.length; i++) {
+            cur[0] = i;
+            for (j = 1; j <= b.length; j++) {
+              cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+                prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+            }
+            var tmp = prev; prev = cur; cur = tmp;
+          }
+          return prev[b.length];
+        }
+        // Token limpo para comparar com o rótulo, corrigindo confusões
+        // típicas: "Buy-1n" -> "buyin", "8uy-in" -> "buyin", "GT0" -> "gto".
+        function anchorToken(text) {
+          return normalizeText(text).replace(/[^a-z0-9]/g, "")
+            .replace(/8/g, "b").replace(/1/g, "i").replace(/0/g, "o");
+        }
+        function isBuyInAnchor(text) {
+          var t = anchorToken(text);
+          if (t === "buyin" || t === "entrada") return true;
+          if (t.length >= 4 && t.length <= 8 &&
+              (editDistance(t, "buyin") <= 1 || editDistance(t, "entrada") <= 1)) return true;
+          return false;
+        }
+        function isGtdAnchor(text) {
+          var t = anchorToken(text);
+          return t === "gtd" || t === "gid" || t === "gto" || t === "garantido" ||
+            (t.length === 3 && t.charAt(0) === "g" && editDistance(t, "gtd") <= 1);
+        }
+        // Acha a caixa do rótulo ("Buy-in" / "GTD"), inclusive partido em
+        // duas palavras ("Buy in", "Buy - in").
+        function findAnchorBox(words, kind) {
+          var isAnchor = kind === "gtd" ? isGtdAnchor : isBuyInAnchor;
           for (var i = 0; i < words.length; i++) {
-            var norm = normalizeText(words[i].text).replace(/[^a-z-]/g, "");
-            if (/^buy-?in$/.test(norm) || norm === "entrada") { anchor = words[i].bbox; break; }
-            if (norm === "buy" && words[i + 1] &&
-                normalizeText(words[i + 1].text).replace(/[^a-z]/g, "") === "in") {
-              var b1 = words[i].bbox, b2 = words[i + 1].bbox;
-              anchor = { x0: Math.min(b1.x0, b2.x0), y0: Math.min(b1.y0, b2.y0),
+            if (isAnchor(words[i].text)) return words[i].bbox;
+            if (kind === "buyin" && anchorToken(words[i].text) === "buy") {
+              var j = i + 1;
+              if (words[j] && /^[-–—]$/.test(words[j].text.trim())) j += 1;
+              if (words[j] && /^(in|1n|ln)$/.test(anchorToken(words[j].text))) {
+                var b1 = words[i].bbox, b2 = words[j].bbox;
+                return { x0: Math.min(b1.x0, b2.x0), y0: Math.min(b1.y0, b2.y0),
                          x1: Math.max(b1.x1, b2.x1), y1: Math.max(b1.y1, b2.y1) };
-              break;
+              }
             }
           }
-          if (anchor) {
-            // O valor fica logo abaixo do "Buy-in" (ou ao lado, na mesma linha).
-            // A posição evita confundir com o GTD ("6k") e com jogadores (220/614).
-            var aCx = (anchor.x0 + anchor.x1) / 2, aH = Math.max(8, anchor.y1 - anchor.y0);
-            var aW = Math.max(30, anchor.x1 - anchor.x0);
-            var best = null, bestScore = -Infinity;
-            words.forEach(function (w) {
-              if (/k$/i.test(w.text.trim())) return;              // GTD 6k não é buy-in
-              var v = parseBuyInNumber(w.text);
-              if (v == null) return;
-              var cx = (w.bbox.x0 + w.bbox.x1) / 2, cy = (w.bbox.y0 + w.bbox.y1) / 2;
-              var dy = w.bbox.y0 - anchor.y1;
-              var score = null;
-              if (dy >= -aH * 0.4 && dy <= aH * 3.2 && Math.abs(cx - aCx) <= aW * 1.1) {
-                score = 100 - Math.abs(cx - aCx) / aW * 40 - Math.max(0, dy) / aH * 12;
-              } else if (Math.abs(cy - (anchor.y0 + anchor.y1) / 2) <= aH * 0.8 &&
-                         w.bbox.x0 >= anchor.x1 - 4 && w.bbox.x0 - anchor.x1 <= aW * 3) {
-                score = 80 - (w.bbox.x0 - anchor.x1) / aW * 10;
+          return null;
+        }
+        // Valor logo abaixo do rótulo (layout do lobby) ou ao lado, na
+        // mesma linha. A posição evita confundir buy-in com GTD e vice-versa:
+        // um candidato mais perto do outro rótulo é descartado.
+        function valueNearAnchor(words, anchor, otherAnchor, parseFn) {
+          if (!anchor) return null;
+          var aCx = (anchor.x0 + anchor.x1) / 2, aCy = (anchor.y0 + anchor.y1) / 2;
+          var aH = Math.max(8, anchor.y1 - anchor.y0);
+          var aW = Math.max(30, anchor.x1 - anchor.x0);
+          var oCx = otherAnchor ? (otherAnchor.x0 + otherAnchor.x1) / 2 : null;
+          var best = null, bestScore = -Infinity;
+          words.forEach(function (w) {
+            var v = parseFn(w.text);
+            if (v == null) return;
+            var cx = (w.bbox.x0 + w.bbox.x1) / 2, cy = (w.bbox.y0 + w.bbox.y1) / 2;
+            if (oCx != null && Math.abs(cx - oCx) < Math.abs(cx - aCx)) return;
+            var dy = w.bbox.y0 - anchor.y1;
+            var score = null;
+            if (dy >= -aH * 0.6 && dy <= aH * 3.6 && Math.abs(cx - aCx) <= aW * 1.25) {
+              score = 100 - Math.abs(cx - aCx) / aW * 38 - Math.max(0, dy) / aH * 11;
+            } else if (Math.abs(cy - aCy) <= aH * 0.85 &&
+                       w.bbox.x0 >= anchor.x1 - 4 && w.bbox.x0 - anchor.x1 <= aW * 3.2) {
+              score = 82 - (w.bbox.x0 - anchor.x1) / aW * 10;
+            }
+            if (score != null && score > bestScore) { bestScore = score; best = v; }
+          });
+          return best;
+        }
+        // Tokens do texto OCR depois do rótulo, na ordem de leitura.
+        // No layout do lobby a ordem é "Buy-in GTD / 5 6k": depois de
+        // "Buy-in" vem o rótulo GTD e só então os valores.
+        function tokensAfterAnchor(text, kind) {
+          var lines = String(text || "").split(/\n+/);
+          for (var i = 0; i < lines.length; i++) {
+            var tokens = lines[i].split(/\s+/).filter(Boolean);
+            for (var j = 0; j < tokens.length; j++) {
+              var hit = kind === "gtd" ? isGtdAnchor(tokens[j]) : isBuyInAnchor(tokens[j]);
+              var span = 1;
+              if (!hit && kind === "buyin" && anchorToken(tokens[j]) === "buy" &&
+                  tokens[j + 1] && /^(in|1n|ln)$/.test(anchorToken(tokens[j + 1]))) {
+                hit = true; span = 2;
               }
-              if (score != null && score > bestScore) { bestScore = score; best = v; }
-            });
-            if (best != null) return { value: best, label: formatBuyIn(best), via: "posicao" };
+              if (!hit) continue;
+              var out = tokens.slice(j + span);
+              for (var k = i + 1; k < lines.length && out.length < 14; k++) {
+                out = out.concat(lines[k].split(/\s+/).filter(Boolean));
+              }
+              return out.slice(0, 14);
+            }
           }
-          var m = String(text || "").match(/buy[\s-]?in\s*[:\-]?\s*(?:R\$|\$|€)?\s*(\d+(?:[.,]\d{1,2})?)\b(?!\s*k\b)/i) ||
-                  String(text || "").match(/entrada\s*[:\-]\s*(?:R\$|\$|€)?\s*(\d+(?:[.,]\d{1,2})?)\b(?!\s*k\b)/i);
+          return null;
+        }
+        function extractBuyIn(text, ocrData) {
+          var words = ocrWords(ocrData);
+          var anchor = findAnchorBox(words, "buyin");
+          var gtdAnchor = findAnchorBox(words, "gtd");
+          // 1) Pela posição: número embaixo/ao lado do "Buy-in"
+          var byPos = valueNearAnchor(words, anchor, gtdAnchor, function (t) {
+            return parseBuyInNumber(t, true);
+          });
+          if (byPos != null) return { value: byPos, label: formatBuyIn(byPos), via: "posicao" };
+          var raw = String(text || "");
+          // 2) "Buy-in: 5" / "Buy-in $5" grudado no texto
+          var m = raw.match(/buy\s*-?\s*[il1]n\s*[:\-]?\s*(?:R\$|\$|€)?\s*(\d+(?:[.,]\d{1,2})?)\b(?!\s*k\b)/i) ||
+                  raw.match(/entrada\s*[:\-]\s*(?:R\$|\$|€)?\s*(\d+(?:[.,]\d{1,2})?)\b(?!\s*k\b)/i);
           if (m) {
             var v2 = parseBuyInNumber(m[1]);
             if (v2 != null) return { value: v2, label: formatBuyIn(v2), via: "texto" };
           }
+          // 3) Ordem de leitura depois do rótulo, pulando o "GTD" e o
+          //    garantido (6k); para em jogadores/formato/contador.
+          var tokens = tokensAfterAnchor(raw, "buyin");
+          if (tokens) {
+            for (var i = 0; i < Math.min(tokens.length, 10); i++) {
+              var tok = tokens[i];
+              if (isGtdAnchor(tok) || /^(?:R\$|\$|€)$/i.test(tok)) continue;
+              if (/k$/i.test(tok.replace(/[\)\]\}\.,;:!?]+$/, ""))) continue; // garantido
+              if (/[\/:]/.test(tok)) break;                                    // jogadores/tempo
+              if (/^(mtt|nlh|plo|omaha|registro|late|inscricao|inscrição)$/i.test(
+                    normalizeText(tok).replace(/[^a-z]/g, ""))) break;
+              var v3 = parseBuyInNumber(tok);
+              if (v3 != null) return { value: v3, label: formatBuyIn(v3), via: "ordem" };
+            }
+          }
           return null;
+        }
+        function extractGtd(text, ocrData) {
+          var words = ocrWords(ocrData);
+          var anchor = findAnchorBox(words, "gtd");
+          var buyAnchor = findAnchorBox(words, "buyin");
+          // 1) Pela posição: valor embaixo/ao lado do "GTD"
+          var byPos = valueNearAnchor(words, anchor, buyAnchor, function (t) {
+            return parseGtdLabel(t);
+          });
+          if (byPos) return { label: byPos, via: "posicao" };
+          var raw = String(text || "");
+          // 2) "20.000 GTD" / "6k GTD" (valor antes do rótulo, comum no nome)
+          var m = raw.match(/(\d[\d.,]*[ \t]*k?)[ \t]+(?:GTD|GID|GT0)\b/i);
+          if (m && (/k[ \t]*$/i.test(m[1]) || /\d[.,]\d{3}/.test(m[1]) ||
+                    parseFloat(m[1].replace(/[.,]/g, "")) >= 1000)) {
+            var before = parseGtdLabel(m[1].replace(/\s+/g, ""));
+            if (before) return { label: before, via: "texto" };
+          }
+          // 3) Depois do rótulo: valor grudado ("GTD 6k", "GTD: 500") ou o
+          //    primeiro valor com k na ordem de leitura ("Buy-in GTD/5 6k":
+          //    o 5 é o buy-in, o garantido é o 6k).
+          var tokens = tokensAfterAnchor(raw, "gtd");
+          if (tokens && tokens.length) {
+            var first = parseGtdLabel(tokens[0]);
+            // Só aceita o primeiro token se ele for o garantido mesmo:
+            // com k, ou valor redondo de garantido — um "5" logo depois do
+            // GTD na ordem de leitura é o buy-in da coluna ao lado.
+            if (first && (/k$/i.test(tokens[0].replace(/[\)\]\}\.,;:!?]+$/, "")) ||
+                          parseFloat(tokens[0].replace(/[^0-9]/g, "")) >= 100)) {
+              return { label: first, via: "ordem" };
+            }
+            for (var i = 0; i < Math.min(tokens.length, 10); i++) {
+              var tok = tokens[i];
+              if (/[\/:]/.test(tok)) break;
+              if (/^(mtt|nlh|plo|omaha|registro|late)$/i.test(
+                    normalizeText(tok).replace(/[^a-z]/g, ""))) break;
+              if (/k$/i.test(tok.replace(/[\)\]\}\.,;:!?]+$/, ""))) {
+                var kv = parseGtdLabel(tok);
+                if (kv) return { label: kv, via: "ordem" };
+              }
+            }
+          }
+          return null;
+        }
+        // Último recurso no recorte ampliado abaixo da faixa laranja: se o
+        // rótulo "Buy-in" veio ilegível, o número da esquerda na mesma
+        // altura do garantido (6k, à direita) é o buy-in.
+        function buyInFromCropWords(ocrData, cropW, cropH) {
+          var words = ocrWords(ocrData);
+          var kWords = words.filter(function (w) {
+            return /k$/i.test(w.text.trim().replace(/[\)\]\}\.,;:!?]+$/, "")) &&
+                   parseGtdLabel(w.text);
+          });
+          if (!kWords.length) return null;
+          var best = null, bestScore = -Infinity;
+          words.forEach(function (w) {
+            var v = parseBuyInNumber(w.text, true);
+            if (v == null) return;
+            var cx = (w.bbox.x0 + w.bbox.x1) / 2, cy = (w.bbox.y0 + w.bbox.y1) / 2;
+            if (cx > cropW * 0.58 || cy > cropH * 0.8) return;
+            kWords.forEach(function (kw) {
+              var kCx = (kw.bbox.x0 + kw.bbox.x1) / 2, kCy = (kw.bbox.y0 + kw.bbox.y1) / 2;
+              if (kCx <= cx) return;
+              var score = 100 - Math.abs(cy - kCy) / Math.max(20, cropH * 0.2) * 40 -
+                          cy / cropH * 20;
+              if (score > bestScore) { bestScore = score; best = v; }
+            });
+          });
+          return best != null ? { value: best, label: formatBuyIn(best), via: "recorte" } : null;
         }
 
         // Título do cartão: nome sem "#", em maiúsculas, + buy-in ao lado.
@@ -924,6 +1417,15 @@
             }
           }
           return title.slice(0, 80).trim();
+        }
+        // Troca o buy-in no fim do título (edição/completar na mão).
+        function applyBuyInToTitle(name, oldLabel, buyIn) {
+          var title = String(name || "").trim();
+          if (oldLabel) {
+            var re = new RegExp("\\s+" + String(oldLabel).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$");
+            title = title.replace(re, "");
+          }
+          return formatTournamentTitle(title, buyIn);
         }
 
         /* ================= som / notificação ================= */
@@ -945,10 +1447,10 @@
           var btn = document.getElementById("soundBtn");
           if (soundOn) {
             el.innerHTML = "Som <b>ativado</b> — o alarme vai tocar nesta aba.";
-            btn.textContent = "🔔 Som ativado";
+            btn.textContent = "Som ativado";
           } else {
             el.textContent = "Som ainda não ativado — clique no botão para o alarme poder tocar.";
-            btn.textContent = "🔔 Ativar som do alarme";
+            btn.textContent = "Ativar som do alarme";
           }
         }
         function beep(freq, start, dur) {
@@ -976,7 +1478,7 @@
             var flip = false;
             titleTimer = setInterval(function () {
               flip = !flip;
-              document.title = flip ? "⏰ LATE REGISTER FECHANDO!" : baseTitle;
+              document.title = flip ? "LATE REGISTER FECHANDO!" : baseTitle;
             }, 900);
           } else if (!anyRinging() && ringTimer) {
             clearInterval(ringTimer); ringTimer = null;
@@ -987,8 +1489,9 @@
         function notify(alarm) {
           try {
             if ("Notification" in window && Notification.permission === "granted") {
-              new Notification("⏰ Late register fechando em 5 min", {
-                body: alarm.name + " — fecha às " + fmtClockShort(alarm.closeAt) + ". Hora de entrar!",
+              new Notification(kindInfo(alarm).label + " — " + alarm.name, {
+                body: alarm.name + " " + kindInfo(alarm).targetVerb + " às " +
+                  fmtClockShort(alarm.closeAt) + ". Hora de entrar!",
                 tag: "late-" + alarm.id
               });
             }
@@ -1029,7 +1532,7 @@
         function setTimes(alarm, remainingSec, capturedAt) {
           var wasRinging = alarm.status === "ringing";
           alarm.closeAt = capturedAt + remainingSec * 1000;
-          alarm.triggerAt = alarm.closeAt - WARN_MS;
+          alarm.triggerAt = alarm.closeAt - warnMsFor(alarm);
           alarm.remainingSec = remainingSec;
           alarm.snoozeCount = 0;
           alarm.localDone = false;
@@ -1051,15 +1554,23 @@
             thumb: data.thumb || null,
             status: data.status || "reading",
             sharedStatus: data.status === "reading" ? "reading" :
-              (data.remainingSec != null ? "ready" : "needs"),
+              ((data.remainingSec != null || data.targetAt != null) ? "ready" : "needs"),
             capturedAt: data.capturedAt || Date.now(),
             closeAt: null, triggerAt: null, remainingSec: null,
             candidates: [], ocrText: "", progress: 0, editing: false, rangAt: null,
+            buyIn: data.buyIn || null, gtd: data.gtd || null,
+            needsBuyIn: false, needsGtd: false,
+            kind: ALARM_KINDS[data.kind] ? data.kind : "late",
+            gradeKey: data.gradeKey || null,
             snoozeCount: 0, localDone: false, localRemoved: false,
             version: 1, updatedAt: Date.now()
           };
           alarms.push(alarm);
-          if (data.remainingSec != null) setTimes(alarm, data.remainingSec, alarm.capturedAt);
+          if (data.targetAt != null) {
+            setTimes(alarm, (data.targetAt - alarm.capturedAt) / 1000, alarm.capturedAt);
+          } else if (data.remainingSec != null) {
+            setTimes(alarm, data.remainingSec, alarm.capturedAt);
+          }
           publishUpsert(alarm);
           requestWakeLock();
           render();
@@ -1076,7 +1587,7 @@
         }
 
         function statusLabel(a) {
-          return { ringing: "⏰ Tocando", active: "Ativo", reading: "Lendo print…",
+          return { ringing: "Tocando agora", active: "Ativo", reading: "Lendo print…",
                    needs: "Falta o tempo", done: "Feito", expired: "Já fechou" }[a.status] || a.status;
         }
 
@@ -1091,13 +1602,40 @@
           html += '<div class="card-top"><div class="card-name' +
                   (a.status !== "reading" && isGenericName(a) ? " generic" : "") + '">' + esc(a.name) + '</div>' +
                   '<span class="status ' + (a.status === "needs" ? "needs" : a.status) + '">' + statusLabel(a) + '</span></div>';
-          html += '<span class="owner-chip"><span class="dot"></span>Adicionado por ' + esc(ownerName(a.owner)) +
-                  (currentUser && a.owner === currentUser.id ? " (você)" : "") + '</span>';
+          html += '<div class="card-meta"><span class="owner-chip"><span class="dot"></span>Adicionado por ' +
+                  esc(ownerName(a.owner)) +
+                  (currentUser && a.owner === currentUser.id ? " (você)" : "") + '</span>' +
+                  (a.gtd
+                    ? '<span class="gtd-chip">GTD <span class="gtd-value">' + esc(a.gtd) + '</span></span>'
+                    : '') +
+                  '<span class="kind-chip kind-' + alarmKind(a) + '">' + kindInfo(a).label +
+                    ' · toca ' + kindInfo(a).warnMin + ' min antes</span>' +
+                  '</div>';
           if (a.status !== "reading" && a.status !== "needs" && isGenericName(a)) {
             html += '<p class="card-note warn">Não li o nome do torneio neste print. Digite o nome que aparece no lobby para ele virar o título do cartão (vale para os três):</p>' +
               '<form class="name-form" data-name-form="' + esc(a.id) + '">' +
                 '<input type="text" name="tname" placeholder="Ex.: FS PLUS 5" aria-label="Nome do torneio" autocomplete="off" />' +
                 '<button class="btn primary small" type="submit">Salvar nome</button>' +
+              '</form>';
+          }
+
+          if (a.status !== "reading" && (a.needsBuyIn || a.needsGtd)) {
+            var missingLabel = a.needsBuyIn && a.needsGtd
+              ? "Não li o buy-in nem o garantido (GTD) neste print. Complete para fechar o cartão (vale para os três):"
+              : a.needsBuyIn
+                ? "Não li o buy-in neste print. Complete para ele entrar no título (vale para os três):"
+                : "Não li o garantido (GTD) neste print. Complete para ele aparecer no cartão (vale para os três):";
+            html += '<p class="card-note warn">' + missingLabel + '</p>' +
+              '<form class="complete-form" data-complete-form="' + esc(a.id) + '">' +
+                (a.needsBuyIn
+                  ? '<span class="cf-label">Buy-in</span>' +
+                    '<input type="text" name="tbuyin" inputmode="decimal" placeholder="Ex.: 5" aria-label="Buy-in do torneio" autocomplete="off" />'
+                  : '') +
+                (a.needsGtd
+                  ? '<span class="cf-label">GTD</span>' +
+                    '<input type="text" name="tgtd" placeholder="Ex.: 6k" aria-label="Garantido do torneio" autocomplete="off" />'
+                  : '') +
+                '<button class="btn primary small" type="submit">Completar cartão</button>' +
               '</form>';
           }
 
@@ -1121,21 +1659,25 @@
               '<div class="time-box alarm"><div class="t-label">Alarme toca em</div>' +
                 '<div class="t-value" data-count-trigger="' + esc(a.id) + '">--:--</div>' +
                 '<div class="t-sub">às ' + fmtClock(a.triggerAt) + '</div></div>' +
-              '<div class="time-box"><div class="t-label">Late register fecha em</div>' +
+              '<div class="time-box"><div class="t-label">' + kindInfo(a).targetLabel + '</div>' +
                 '<div class="t-value" data-count-close="' + esc(a.id) + '">--:--</div>' +
                 '<div class="t-sub">às ' + fmtClock(a.closeAt) + '</div></div>' +
               '</div>';
             if (a.status === "ringing") {
-              html += '<p class="card-note warn">⏰ Faltam menos de 5 minutos — entra agora no max late register!</p>' +
+              html += '<p class="card-note warn">' + (alarmKind(a) === "early"
+                ? "O torneio começa em menos de 10 minutos — registra cedo agora!"
+                : "Faltam menos de " + kindInfo(a).warnMin + " minutos — entra agora no max late register!") + '</p>' +
                 '<div class="snooze-row"><span class="snooze-label">Adiar alarme:</span>' +
                 '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="1">1 min</button>' +
                 '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="3">3 min</button>' +
                 '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="5">5 min</button></div>';
             } else if (a.status === "active" && a.snoozeCount) {
               html += '<p class="card-note warn">Adiado só para você — toca de novo às ' + fmtClock(a.triggerAt) +
-                      ' (late register fecha às ' + fmtClock(a.closeAt) + '). Para os outros, segue o horário normal.</p>';
+                      ' (' + kindInfo(a).label.toLowerCase() + ' ' + kindInfo(a).targetVerb + ' às ' + fmtClock(a.closeAt) + '). Para os outros, segue o horário normal.</p>';
             } else if (a.status === "expired") {
-              html += '<p class="card-note">Este torneio já fechou o late register.</p>';
+              html += '<p class="card-note">' + (alarmKind(a) === "early"
+                ? "Este torneio já começou."
+                : "Este torneio já fechou o late register.") + '</p>';
             } else if (a.status === "done") {
               html += '<p class="card-note">Você marcou como feito (só na sua tela — para os outros ele continua). Bom jogo!</p>';
             }
@@ -1158,6 +1700,18 @@
                 '<div class="field"><label>Tempo restante agora</label>' +
                   '<input type="text" name="time" class="mono-input" inputmode="numeric" placeholder="1:23:45" ' +
                     'value="' + (a.closeAt ? fmtDur(Math.max(0, a.closeAt - Date.now())) : "") + '" /></div>' +
+                '<div class="field"><label>Buy-in (entra no título)</label>' +
+                  '<input type="text" name="buyin" class="mono-input" inputmode="decimal" placeholder="Ex.: 5" ' +
+                    'value="' + esc(a.buyIn || "") + '" /></div>' +
+                '<div class="field"><label>Garantido (GTD)</label>' +
+                  '<input type="text" name="gtd" class="mono-input" placeholder="Ex.: 6k" ' +
+                    'value="' + esc(a.gtd || "") + '" /></div>' +
+                '<div class="field"><label>Tipo de alarme</label>' +
+                  '<select name="kind">' +
+                    '<option value="late"' + (alarmKind(a) === "late" ? " selected" : "") + '>Late register — 5 min antes</option>' +
+                    '<option value="mlr"' + (alarmKind(a) === "mlr" ? " selected" : "") + '>MLR — 4 min antes de fechar</option>' +
+                    '<option value="early"' + (alarmKind(a) === "early" ? " selected" : "") + '>Early register — 10 min antes do start</option>' +
+                  '</select></div>' +
               "</div>" +
               '<div class="card-actions" style="margin-top:0">' +
                 '<button class="btn primary small" type="submit">Salvar</button>' +
@@ -1172,7 +1726,7 @@
             html += '<button class="btn small" type="button" data-done="' + esc(a.id) + '" title="Marca como feito só para você">Já entrei</button>';
           }
           if (a.status !== "reading") {
-            html += '<button class="btn small" type="button" data-edit="' + esc(a.id) + '">' + (a.editing ? "Fechar edição" : "Editar nome/tempo") + "</button>";
+            html += '<button class="btn small" type="button" data-edit="' + esc(a.id) + '">' + (a.editing ? "Fechar edição" : "Editar torneio") + "</button>";
           }
           html += '<button class="btn small" type="button" data-remove="' + esc(a.id) + '" title="Remove só da sua lista — continua para os outros">Remover só para mim</button>';
           html += "</div>";
@@ -1195,8 +1749,10 @@
               keep = {
                 formAttr: form.hasAttribute("data-name-form") ? "data-name-form" :
                   form.hasAttribute("data-needs-form") ? "data-needs-form" :
+                  form.hasAttribute("data-complete-form") ? "data-complete-form" :
                   form.hasAttribute("data-edit-form") ? "data-edit-form" : null,
                 formId: form.getAttribute("data-name-form") || form.getAttribute("data-needs-form") ||
+                  form.getAttribute("data-complete-form") ||
                   form.getAttribute("data-edit-form"),
                 inputName: activeEl.getAttribute("name"),
                 value: activeEl.value,
@@ -1246,6 +1802,12 @@
             if (hiddenCount) parts.push(hiddenCount + (hiddenCount === 1 ? " removido só para você" : " removidos só para você"));
             listMetaEl.textContent = parts.join(" · ");
           }
+          var badge = document.getElementById("alarmsBadge");
+          if (badge) {
+            badge.textContent = list.length;
+            badge.hidden = !list.length;
+          }
+          if (gradeLoadedAt || gradeError) renderGrade();
           tick(true);
         }
 
@@ -1261,7 +1823,8 @@
           alarm.snoozeCount = (alarm.snoozeCount || 0) + 1;
           render(); syncRinging();
           if (alarm.closeAt && alarm.triggerAt >= alarm.closeAt) {
-            toast("⚠ Adiado por " + minutes + " min só para você, mas o late register fecha às " +
+            toast("Adiado por " + minutes + " min só para você, mas " +
+                  kindInfo(alarm).label.toLowerCase() + " " + kindInfo(alarm).targetVerb + " às " +
                   fmtClockShort(alarm.closeAt) + " — antes de tocar de novo!");
           } else {
             toast("Alarme adiado por " + minutes + " min só para você — toca de novo às " + fmtClock(alarm.triggerAt) + ".");
@@ -1322,6 +1885,7 @@
           var needsId = form.getAttribute("data-needs-form");
           var editId = form.getAttribute("data-edit-form");
           var nameId = form.getAttribute("data-name-form");
+          var completeId = form.getAttribute("data-complete-form");
           if (nameId) {
             var n = findAlarm(nameId);
             var typedName = form.querySelector('[name="tname"]').value.trim();
@@ -1329,6 +1893,7 @@
             if (!typedName) { toast("Digite o nome do torneio do jeito que aparece no lobby."); return; }
             n.name = typedName.slice(0, 80);
             n.nameFromOcr = true;
+            n.needsBuyIn = false;
             touchAlarm(n); publishUpsert(n);
             render(); syncRinging();
             toast("Nome salvo no título e enviado para a sala: " + n.name + ".");
@@ -1346,15 +1911,63 @@
             setTimes(a, sec, Date.now());
             touchAlarm(a); publishUpsert(a);
             render(); syncRinging();
-            if (a.status === "ringing") toast("⚠ " + a.name + " já está dentro dos 5 minutos — alarme tocando agora!");
+            if (a.status === "ringing") toast(a.name + " já está dentro dos 5 minutos — alarme tocando agora!");
             else toast("Alarme ativo: toca às " + fmtClockShort(a.triggerAt) + " (" + a.name + ").");
+          } else if (completeId) {
+            var c = findAlarm(completeId);
+            if (!c) return;
+            var buyInput = form.querySelector('[name="tbuyin"]');
+            var gtdInput = form.querySelector('[name="tgtd"]');
+            var changed = false;
+            if (buyInput && buyInput.value.trim()) {
+              var bv = parseBuyInNumber(buyInput.value.trim());
+              if (bv == null) { toast("Buy-in não entendido — digite só o valor, ex.: 5 ou 5,50."); return; }
+              c.name = applyBuyInToTitle(c.name, c.buyIn, { value: bv, label: formatBuyIn(bv) });
+              c.buyIn = formatBuyIn(bv);
+              c.needsBuyIn = false;
+              changed = true;
+            }
+            if (gtdInput && gtdInput.value.trim()) {
+              var gv = parseGtdLabel(gtdInput.value.trim());
+              if (!gv) { toast("Garantido não entendido — digite ex.: 6k, 20k ou 6000."); return; }
+              c.gtd = gv;
+              c.needsGtd = false;
+              changed = true;
+            }
+            if (!changed) { toast("Digite o buy-in e/ou o garantido para completar o cartão."); return; }
+            touchAlarm(c); publishUpsert(c);
+            render(); syncRinging();
+            toast("Cartão completado e enviado para a sala: " + c.name +
+              (c.gtd ? " · GTD " + c.gtd : "") + ".");
           } else if (editId) {
             var e = findAlarm(editId);
             if (!e) return;
             var name = form.querySelector('[name="name"]').value.trim();
             var sec2 = parseTypedDuration(form.querySelector('[name="time"]').value);
             if (name) { e.name = name.slice(0, 80); e.nameFromOcr = true; }
+            var editBuyIn = form.querySelector('[name="buyin"]').value.trim();
+            if (editBuyIn) {
+              var ebv = parseBuyInNumber(editBuyIn);
+              if (ebv == null) { toast("Buy-in não entendido — digite só o valor, ex.: 5 ou 5,50."); return; }
+              e.name = applyBuyInToTitle(e.name, e.buyIn, { value: ebv, label: formatBuyIn(ebv) });
+              e.buyIn = formatBuyIn(ebv);
+              e.needsBuyIn = false;
+            }
+            var editGtd = form.querySelector('[name="gtd"]').value.trim();
+            if (editGtd) {
+              var egv = parseGtdLabel(editGtd);
+              if (!egv) { toast("Garantido não entendido — digite ex.: 6k, 20k ou 6000."); return; }
+              e.gtd = egv;
+              e.needsGtd = false;
+            }
+            var editKind = form.querySelector('[name="kind"]').value;
+            if (ALARM_KINDS[editKind]) e.kind = editKind;
             if (sec2 != null && sec2 > 0) setTimes(e, sec2, Date.now());
+            else if (e.closeAt) {
+              e.triggerAt = e.closeAt - warnMsFor(e);
+              e.snoozeCount = 0;
+              refreshStatus(e);
+            }
             e.editing = false;
             touchAlarm(e); publishUpsert(e);
             render(); syncRinging();
@@ -1375,7 +1988,7 @@
               changed = true;
               if (a.status === "ringing") { a.rangAt = now; notify(a); }
               if (a.status === "expired" && prev === "active") {
-                toast("⚠ " + a.name + ": o late register fechou às " + fmtClockShort(a.closeAt) + ".");
+                toast(a.name + ": o late register fechou às " + fmtClockShort(a.closeAt) + ".");
               }
             }
           });
@@ -1399,19 +2012,26 @@
           if (nextActions) nextActions.classList.toggle("show", !!ringing);
           if (ringing) {
             nextCard.classList.add("ringing");
-            document.getElementById("nextLabel").textContent = "⏰ Tocando agora";
+            document.getElementById("nextLabel").textContent =
+              "Tocando agora · " + kindInfo(ringing).label;
             document.getElementById("nextName").textContent = ringing.name;
             document.getElementById("nextCount").textContent = fmtDur(ringing.closeAt - now);
             document.getElementById("nextSub").textContent =
-              "para o late register fechar (às " + fmtClock(ringing.closeAt) + ") — entra agora!" +
+              (alarmKind(ringing) === "early"
+                ? "para o torneio começar (às " + fmtClock(ringing.closeAt) + ") — registra cedo agora!"
+                : "para o late register fechar (às " + fmtClock(ringing.closeAt) + ") — entra agora!") +
+              (ringing.gtd ? " · GTD " + ringing.gtd : "") +
               " · adicionado por " + ownerName(ringing.owner);
           } else if (next) {
             nextCard.classList.remove("ringing");
-            document.getElementById("nextLabel").textContent = "Próximo alarme";
+            document.getElementById("nextLabel").textContent =
+              "Próximo alarme · " + kindInfo(next).label;
             document.getElementById("nextName").textContent = next.name;
             document.getElementById("nextCount").textContent = fmtDur(next.triggerAt - now);
             document.getElementById("nextSub").textContent =
-              "toca às " + fmtClock(next.triggerAt) + " · late register fecha às " + fmtClock(next.closeAt) +
+              "toca às " + fmtClock(next.triggerAt) + " · " + kindInfo(next).label.toLowerCase() +
+              " " + kindInfo(next).targetVerb + " às " + fmtClock(next.closeAt) +
+              (next.gtd ? " · GTD " + next.gtd : "") +
               " · adicionado por " + ownerName(next.owner);
           } else {
             nextCard.classList.remove("ringing");
@@ -1436,7 +2056,7 @@
           });
         }
         function preprocess(img, invert) {
-          var scale = Math.min(2.2, Math.max(0.6, 1800 / img.naturalWidth));
+          var scale = Math.min(4, Math.max(0.6, 1800 / img.naturalWidth));
           var w = Math.round(img.naturalWidth * scale);
           var h = Math.round(img.naturalHeight * scale);
           var canvas = document.createElement("canvas");
@@ -1626,6 +2246,7 @@
         function readOrangeBandName(worker, img) {
           var bands = detectOrangeBands(img);
           if (!bands.length) return Promise.resolve(null);
+          var band = bands[0];
           function restore() {
             return worker.setParameters({ tessedit_pageseg_mode: "11" }).catch(function () {});
           }
@@ -1648,10 +2269,83 @@
               }).catch(function () { return null; });
             });
           }).then(function (best) {
-            return restore().then(function () { return best; });
+            return restore().then(function () {
+              // Mesmo sem nome legível, a faixa serve de referência para o
+              // recorte ampliado do buy-in/GTD logo abaixo dela.
+              if (!best) best = { name: null, score: 0, text: "" };
+              best.band = band;
+              return best;
+            });
           }).catch(function () {
-            return restore().then(function () { return null; });
+            return restore().then(function () {
+              return { name: null, score: 0, text: "", band: band };
+            });
           });
+        }
+
+        /* Recorte ampliado logo abaixo da faixa laranja, onde ficam
+           "Buy-in <valor>" e "GTD <garantido>" em texto branco sobre azul.
+           É a leitura de reforço quando o OCR do print inteiro não achou o
+           buy-in ou o garantido (print pequeno, rótulo miúdo). */
+        function cropBelowBandCanvas(img, band, mode) {
+          var sx = Math.max(0, band.x - band.width * 0.18);
+          var sw = Math.min(img.naturalWidth - sx, band.width * 1.36);
+          var sy = Math.max(0, band.y + band.height * 0.55);
+          var sh = Math.min(img.naturalHeight - sy, band.height * 4.6);
+          if (sw < 40 || sh < band.height * 1.2) return null;
+          var scale = Math.min(6, Math.max(1, 1400 / sw), 1400 / sh);
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(sw * scale));
+          canvas.height = Math.max(1, Math.round(sh * scale));
+          var ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          try {
+            var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            var px = data.data;
+            for (var i = 0; i < px.length; i += 4) {
+              var r = px[i], g = px[i + 1], b = px[i + 2];
+              var lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              var v;
+              if (mode === "white") {
+                // Só o texto branco vira preto; azul, laranja e dourado somem
+                var sat = Math.max(r, g, b) - Math.min(r, g, b);
+                v = (lum > 150 && sat < 95) ? 0 : 255;
+              } else {
+                v = (lum - 128) * 1.35 + 128;
+                v = 255 - Math.max(0, Math.min(255, v));
+              }
+              px[i] = px[i + 1] = px[i + 2] = v;
+            }
+            ctx.putImageData(data, 0, 0);
+          } catch (e) { /* segue com o recorte original */ }
+          return canvas;
+        }
+        function readBuyInGtdCrop(worker, img, band) {
+          var modes = ["white", "invert"];
+          var found = { buyIn: null, gtd: null, text: "" };
+          var chain = Promise.resolve();
+          modes.forEach(function (mode) {
+            chain = chain.then(function () {
+              if (found.buyIn && found.gtd) return null;
+              var canvas = cropBelowBandCanvas(img, band, mode);
+              if (!canvas) return null;
+              return worker.recognize(canvas).then(function (res) {
+                var data = (res && res.data) || {};
+                var text = data.text || "";
+                if (text.trim()) {
+                  found.text += (found.text ? "\n" : "") +
+                    "--- recorte buy-in/GTD (" + mode + ") ---\n" + text.trim();
+                }
+                if (!found.buyIn) {
+                  found.buyIn = extractBuyIn(text, data) ||
+                    buyInFromCropWords(data, canvas.width, canvas.height);
+                }
+                if (!found.gtd) found.gtd = extractGtd(text, data);
+              }).catch(function () { return null; });
+            });
+          });
+          return chain.then(function () { return found; });
         }
 
         function recognizePass(worker, img, invert, alarm) {
@@ -1662,7 +2356,8 @@
               text: text,
               candidates: extractCandidates(text, alarm.capturedAt),
               nameInfo: extractName(text, data),
-              buyIn: extractBuyIn(text, data)
+              buyIn: extractBuyIn(text, data),
+              gtd: extractGtd(text, data)
             };
           });
         }
@@ -1677,16 +2372,19 @@
           }
           if (bandInfo && bandInfo.name) nameInfo = bandInfo;
           var buyIn = main.buyIn || (other && other.buyIn) || null;
+          var gtd = main.gtd || (other && other.gtd) || null;
           var text = main.text;
           if (other && other.text && other.text !== main.text) {
             text += "\n--- segunda leitura ---\n" + other.text;
           }
           if (bandInfo && bandInfo.text) text += "\n--- faixa laranja ---\n" + bandInfo.text;
           if (buyIn) text += "\n--- buy-in lido: " + buyIn.label + " ---";
+          if (gtd) text += "\n--- garantido lido: GTD " + gtd.label + " ---";
           return {
             text: text,
             candidates: main.candidates,
             buyIn: buyIn,
+            gtd: gtd,
             nameInfo: nameInfo ? {
               name: formatTournamentTitle(nameInfo.name, buyIn),
               score: nameInfo.score
@@ -1705,22 +2403,53 @@
               else if (m.status && m.status.indexOf("loading") !== -1) setProgress(alarm, 0.1, "Carregando o leitor de prints (só na primeira vez)…");
             }).then(function (worker) {
               return recognizePass(worker, loaded.img, false, alarm).then(function (first) {
-                setProgress(alarm, 0.55, "Lendo o nome do torneio na faixa laranja…");
+                setProgress(alarm, 0.5, "Lendo o nome do torneio na faixa laranja…");
                 return readOrangeBandName(worker, loaded.img).catch(function () { return null; })
                   .then(function (bandInfo) {
-                    var nameWeak = !bandInfo && (!first.nameInfo || first.nameInfo.score < 45);
-                    if (first.candidates.length && !nameWeak) {
-                      return mergeReadings(first, null, bandInfo);
+                    var nameWeak = !(bandInfo && bandInfo.name) &&
+                      (!first.nameInfo || first.nameInfo.score < 45);
+                    var mergedPromise;
+                    if (first.candidates.length && !nameWeak && first.buyIn && first.gtd) {
+                      mergedPromise = Promise.resolve(mergeReadings(first, null, bandInfo));
+                    } else {
+                      // Segunda leitura com imagem invertida (texto branco em
+                      // fundo azul/escuro, como o buy-in e o GTD do lobby).
+                      // Roda também quando só falta buy-in/garantido — antes
+                      // ela era pulada se nome e tempo viessem certos, e o
+                      // título ficava sem o buy-in.
+                      setProgress(alarm, 0.65, "Lendo o buy-in e o garantido de outro jeito…");
+                      mergedPromise = recognizePass(worker, loaded.img, true, alarm).then(function (second) {
+                        var useSecondTime = !first.candidates.length && second.candidates.length;
+                        return useSecondTime
+                          ? mergeReadings(second, first, bandInfo)
+                          : mergeReadings(first, second, bandInfo);
+                      }).catch(function () { return mergeReadings(first, null, bandInfo); });
                     }
-                    // Segunda leitura geral com imagem invertida (texto claro
-                    // em fundo escuro, comum no lobby): tempo, nome e buy-in.
-                    setProgress(alarm, 0.7, "Tentando ler o nome e o tempo de outro jeito…");
-                    return recognizePass(worker, loaded.img, true, alarm).then(function (second) {
-                      var useSecondTime = !first.candidates.length && second.candidates.length;
-                      return useSecondTime
-                        ? mergeReadings(second, first, bandInfo)
-                        : mergeReadings(first, second, bandInfo);
-                    }).catch(function () { return mergeReadings(first, null, bandInfo); });
+                    return mergedPromise.then(function (merged) {
+                      if ((merged.buyIn && merged.gtd) || !(bandInfo && bandInfo.band)) {
+                        return merged;
+                      }
+                      // Reforço final: recorte ampliado abaixo da faixa
+                      // laranja, onde ficam "Buy-in" e "GTD".
+                      setProgress(alarm, 0.85, "Ampliando a área do buy-in e do garantido…");
+                      return readBuyInGtdCrop(worker, loaded.img, bandInfo.band)
+                        .then(function (crop) {
+                          if (crop.text) merged.text += "\n" + crop.text;
+                          if (!merged.buyIn && crop.buyIn) {
+                            merged.buyIn = crop.buyIn;
+                            if (merged.nameInfo) {
+                              merged.nameInfo.name =
+                                formatTournamentTitle(merged.nameInfo.name, crop.buyIn);
+                            }
+                            merged.text += "\n--- buy-in lido: " + crop.buyIn.label + " ---";
+                          }
+                          if (!merged.gtd && crop.gtd) {
+                            merged.gtd = crop.gtd;
+                            merged.text += "\n--- garantido lido: GTD " + crop.gtd.label + " ---";
+                          }
+                          return merged;
+                        }).catch(function () { return merged; });
+                    });
                   });
               });
             });
@@ -1728,6 +2457,7 @@
             alarm.ocrText = result.text;
             alarm.candidates = result.candidates;
             alarm.buyIn = result.buyIn ? result.buyIn.label : null;
+            alarm.gtd = result.gtd ? result.gtd.label : null;
             // Título do cartão = nome do torneio (faixa laranja) + buy-in
             if (result.nameInfo && result.nameInfo.name) {
               alarm.name = result.nameInfo.name;
@@ -1736,18 +2466,30 @@
               alarm.name = "Torneio do " + ownerName(alarm.owner);
               alarm.nameFromOcr = false;
             }
+            // Nome lido mas buy-in/garantido não: o cartão pede para
+            // completar (vale para os três quando salvar).
+            alarm.needsBuyIn = !result.buyIn && !isGenericName(alarm);
+            alarm.needsGtd = !result.gtd && !isGenericName(alarm);
             if (result.candidates.length) {
               setTimes(alarm, result.candidates[0].sec, alarm.capturedAt);
               if (!isLocallyRemoved(alarm)) {
                 if (alarm.status === "active") {
-                  toast("Alarme criado: " + alarm.name + " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
+                  toast("Alarme criado: " + alarm.name +
+                    (alarm.gtd ? " · GTD " + alarm.gtd : "") +
+                    " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
                 } else if (alarm.status === "ringing") {
-                  toast("⚠ " + alarm.name + " já está dentro dos 5 minutos!");
+                  toast(alarm.name + " já está dentro dos 5 minutos!");
                 } else if (alarm.status === "expired") {
                   toast(alarm.name + ": esse late register já fechou.");
                 }
                 if (isGenericName(alarm)) {
                   toast("Não li o nome do torneio do print — digite no cartão para ele virar o título.");
+                } else if (alarm.needsBuyIn || alarm.needsGtd) {
+                  var missing = [];
+                  if (alarm.needsBuyIn) missing.push("o buy-in");
+                  if (alarm.needsGtd) missing.push("o garantido (GTD)");
+                  toast("Não li " + missing.join(" nem ") + " de " + alarm.name +
+                    " — complete no cartão para fechar o título.");
                 }
               }
             } else {
@@ -1861,12 +2603,21 @@
             err.textContent = "Não entendi esse tempo. Use 1:23:45 (h:mm:ss) ou 23:45 (mm:ss).";
             return;
           }
+          var gtdRaw = document.getElementById("manualGtd").value.trim();
+          var gtdLabel = gtdRaw ? parseGtdLabel(gtdRaw) : null;
+          if (gtdRaw && !gtdLabel) {
+            err.textContent = "Garantido não entendido — digite ex.: 6k, 20k ou 6000.";
+            return;
+          }
           err.textContent = "";
-          var alarm = addAlarm({ name: name.slice(0, 80), remainingSec: sec, capturedAt: Date.now() });
+          var alarm = addAlarm({ name: name.slice(0, 80), gtd: gtdLabel,
+                                 kind: document.getElementById("manualKind").value,
+                                 remainingSec: sec, capturedAt: Date.now() });
           document.getElementById("manualName").value = "";
+          document.getElementById("manualGtd").value = "";
           document.getElementById("manualTime").value = "";
-          if (alarm.status === "ringing") toast("⚠ " + alarm.name + " já está dentro dos 5 minutos — alarme tocando agora!");
-          else if (alarm.status === "expired") toast(alarm.name + ": esse late register já fechou.");
+          if (alarm.status === "ringing") toast(alarm.name + " já está na hora — alarme tocando agora!");
+          else if (alarm.status === "expired") toast(alarm.name + ": esse horário já passou.");
           else toast("Alarme criado e enviado para a sala: " + alarm.name + " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
         });
 
@@ -1917,6 +2668,353 @@
         });
 
 
+        /* ================= aba: torneios do dia (grade do Suprema) =================
+           Grade pública de hoje e amanhã (fuso America/Sao_Paulo). Cada
+           torneio tem dois botões independentes:
+           - "MLR": alarme 4 minutos antes de fechar o late register;
+           - "Early register": alarme 10 minutos antes do start.
+           Dá para marcar um, outro ou os dois. O alarme entra na lista
+           compartilhada com título nome+buy-in, garantido, horário-alvo,
+           tipo bem visível e cor/nome de quem selecionou. Desmarcar é
+           individual (sai só da lista de quem desmarcou), como remover;
+           adiar 1/3/5 também continua individual. */
+        var GRADE_API = "https://api.pokerbyte.com.br/mtt/list/106/all/";
+        var gradeTournaments = [];
+        var gradeLoadedAt = 0;
+        var gradeLoading = false;
+        var gradeError = null;
+        var gradePartial = false;
+        var activeTab = "grade";
+
+        function saoPauloDateStr(offsetDays) {
+          var parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit"
+          }).formatToParts(new Date());
+          var y, m, d;
+          parts.forEach(function (p) {
+            if (p.type === "year") y = +p.value;
+            if (p.type === "month") m = +p.value;
+            if (p.type === "day") d = +p.value;
+          });
+          var base = new Date(Date.UTC(y, m - 1, d + (offsetDays || 0), 12));
+          return base.toISOString().slice(0, 10);
+        }
+        function fmtBrasilia(ts) {
+          return new Intl.DateTimeFormat("pt-BR", {
+            timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hour12: false
+          }).format(new Date(ts));
+        }
+        function gradeDayKey(ts) {
+          return new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit"
+          }).format(new Date(ts));
+        }
+        function gradeDayLabel(ts) {
+          var key = gradeDayKey(ts);
+          var when = key === saoPauloDateStr(0) ? "Hoje"
+            : key === saoPauloDateStr(1) ? "Amanhã" : "";
+          var dateLabel = new Intl.DateTimeFormat("pt-BR", {
+            timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit"
+          }).format(new Date(ts));
+          return (when ? when + " · " : "") + dateLabel;
+        }
+        function fmtFromNow(ts) {
+          var diff = ts - Date.now();
+          var abs = Math.abs(diff);
+          var h = Math.floor(abs / 3600000), m = Math.round((abs % 3600000) / 60000);
+          if (m === 60) { h += 1; m = 0; }
+          var label = h > 0 ? h + "h" + (m ? pad(m) : "") : m + " min";
+          return diff >= 0 ? "em " + label : "há " + label;
+        }
+
+        function fetchGradeDay(dateStr) {
+          var url = GRADE_API + dateStr + "/guaranteed/desc";
+          var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, 15000) : null;
+          return fetch(url, controller ? { signal: controller.signal } : undefined)
+            .then(function (res) {
+              if (timer) clearTimeout(timer);
+              if (!res.ok) throw new Error("http-" + res.status);
+              return res.json();
+            })
+            .then(function (json) {
+              if (!json || !Array.isArray(json.data)) throw new Error("formato");
+              return json.data;
+            });
+        }
+        function normalizeGrade(records) {
+          var now = Date.now();
+          var byId = {};
+          records.forEach(function (r) {
+            if (!r || r.id == null) return;
+            var start = Date.parse(r.date), late = Date.parse(r.late);
+            if (!isFinite(start) || !isFinite(late)) return;
+            var status = String(r.status || "");
+            // Só os ainda selecionáveis: late register não encerrado
+            if (late <= now || status === "Late Encerrado" || status === "Finalizado") return;
+            var key = "g" + r.id;
+            if (byId[key]) return;
+            byId[key] = {
+              key: key, id: r.id,
+              name: String(r.name || "Torneio").slice(0, 80),
+              start: start, late: late,
+              buyin: isFinite(+r.buyin) ? +r.buyin : null,
+              guaranteed: isFinite(+r.guaranteed) ? +r.guaranteed : null,
+              prefix: String(r.moneyPrefix || "R$ ").slice(0, 8),
+              type: String(r.type || "").slice(0, 12),
+              status: status.slice(0, 40),
+              isKO: !!r.isKO,
+              stack: isFinite(+r.stack) ? +r.stack : null,
+              maxPl: isFinite(+r.maxPl) ? +r.maxPl : null
+            };
+          });
+          return Object.keys(byId).map(function (k) { return byId[k]; })
+            .sort(function (a, b) {
+              return a.start - b.start || (b.guaranteed || 0) - (a.guaranteed || 0);
+            });
+        }
+        function loadGrade() {
+          if (gradeLoading) return;
+          gradeLoading = true;
+          var statusEl = document.getElementById("gradeStatus");
+          if (statusEl && !gradeLoadedAt) statusEl.textContent = "Carregando a grade de hoje e amanhã…";
+          var days = [saoPauloDateStr(0), saoPauloDateStr(1)];
+          Promise.allSettled(days.map(fetchGradeDay)).then(function (results) {
+            gradeLoading = false;
+            var ok = results.filter(function (r) { return r.status === "fulfilled"; });
+            if (!ok.length) {
+              gradeError = "Não consegui carregar a grade do Suprema agora. " +
+                "Confira a conexão e tente de novo — seus alarmes continuam valendo.";
+              renderGrade();
+              return;
+            }
+            gradeError = null;
+            gradePartial = ok.length < results.length;
+            var all = [];
+            ok.forEach(function (r) { all = all.concat(r.value); });
+            gradeTournaments = normalizeGrade(all);
+            gradeLoadedAt = Date.now();
+            renderGrade();
+          });
+        }
+
+        function findGradeAlarm(t, kind) {
+          for (var i = 0; i < alarms.length; i++) {
+            var a = alarms[i];
+            if (a.gradeKey === t.key && alarmKind(a) === kind && a.status !== "expired") return a;
+          }
+          return null;
+        }
+        function gradeTitle(t) {
+          var buyIn = t.buyin != null && t.buyin > 0
+            ? { value: t.buyin, label: formatBuyIn(t.buyin) } : null;
+          return formatTournamentTitle(t.name, buyIn);
+        }
+        function toggleGradeAlarm(t, kind) {
+          ensureAudio();
+          var existing = findGradeAlarm(t, kind);
+          var label = ALARM_KINDS[kind].label;
+          if (existing && !isLocallyRemoved(existing)) {
+            // Desmarcar é individual: sai só da sua lista, continua p/ os outros
+            markRemovedForMe(existing.id);
+            broadcast({ type: "remove-local", id: existing.id,
+                        by: currentUser ? currentUser.id : null });
+            render(); syncRinging();
+            toast(label + " de " + existing.name + " desmarcado só para você — continua para os outros.");
+            return;
+          }
+          if (existing) {
+            // Já existia na sala e você tinha removido só para si: volta
+            delete localRemovedIds[existing.id];
+            existing.localRemoved = false;
+            broadcast({ type: "restore-local", id: existing.id,
+                        by: currentUser ? currentUser.id : null });
+            refreshStatus(existing);
+            render(); syncRinging();
+            toast(label + " de " + existing.name + " remarcado — toca às " +
+              fmtBrasilia(existing.triggerAt) + " (Brasília).");
+            return;
+          }
+          var targetAt = kind === "early" ? t.start : t.late;
+          var alarm = addAlarm({
+            name: gradeTitle(t),
+            buyIn: t.buyin != null && t.buyin > 0 ? formatBuyIn(t.buyin) : null,
+            gtd: t.guaranteed != null ? parseGtdLabel(String(t.guaranteed)) : null,
+            kind: kind, gradeKey: t.key,
+            targetAt: targetAt, capturedAt: Date.now()
+          });
+          if (alarm.status === "ringing") {
+            toast(label + " de " + alarm.name + " já está na hora — alarme tocando agora!");
+          } else {
+            toast(label + " marcado: " + alarm.name +
+              (alarm.gtd ? " · GTD " + alarm.gtd : "") +
+              " — toca às " + fmtBrasilia(alarm.triggerAt) + " (Brasília), para os três.");
+          }
+        }
+
+        function gradeButtonHtml(t, kind) {
+          var now = Date.now();
+          var targetAt = kind === "early" ? t.start : t.late;
+          var disabled = targetAt <= now;
+          var existing = findGradeAlarm(t, kind);
+          var selected = !!existing && !isLocallyRemoved(existing);
+          var info = ALARM_KINDS[kind];
+          var triggerAt = targetAt - info.warnMin * 60000;
+          var sub = disabled
+            ? (kind === "early" ? "já começou" : "late encerrado")
+            : "toca " + info.warnMin + " min antes · " + fmtBrasilia(triggerAt);
+          var by = "";
+          if (existing && existing.owner) {
+            by = '<span class="by owner-' + esc(existing.owner) + '"><span class="dot"></span>' +
+              esc(ownerName(existing.owner)) +
+              (currentUser && existing.owner === currentUser.id ? " (você)" : "") + "</span>";
+          }
+          return '<button type="button" class="grade-btn' +
+            (selected ? " on-" + kind : "") + '"' +
+            ' data-grade-key="' + esc(t.key) + '" data-grade-kind="' + kind + '"' +
+            (disabled ? " disabled" : "") +
+            ' aria-pressed="' + (selected ? "true" : "false") + '"' +
+            ' title="' + (selected
+              ? "Desmarcar " + info.label + " só para você"
+              : "Marcar " + info.label + " — alarme " + info.warnMin + " min antes, para os três") + '">' +
+            '<span>' + info.label + '<span class="sub">' + sub + "</span>" +
+            (by ? '<span class="sub">' + by + "</span>" : "") + "</span>" +
+            '<span class="check" aria-hidden="true">✓</span></button>';
+        }
+        function gradeRowHtml(t) {
+          var selected = ["mlr", "early"].some(function (kind) {
+            var a = findGradeAlarm(t, kind);
+            return a && !isLocallyRemoved(a);
+          });
+          var chips = "";
+          if (t.buyin != null) {
+            chips += '<span class="g-chip buyin">Buy-in <span class="v">' +
+              esc(t.prefix.trim()) + " " + esc(formatBuyIn(t.buyin) || t.buyin) + "</span></span>";
+          }
+          if (t.guaranteed != null) {
+            chips += '<span class="g-chip gtd">GTD <span class="v">' +
+              esc(parseGtdLabel(String(t.guaranteed)) || t.guaranteed) + "</span></span>";
+          }
+          if (t.type) chips += '<span class="g-chip">' + esc(t.type) + (t.isKO ? " · KO" : "") + "</span>";
+          if (t.stack) {
+            chips += '<span class="g-chip">Stack <span class="v">' +
+              esc(t.stack >= 1000 ? Math.round(t.stack / 1000) + "k" : t.stack) + "</span></span>";
+          }
+          if (t.status === "Em Andamento") {
+            chips += '<span class="g-chip live">Em andamento · MLR fecha ' + fmtFromNow(t.late) + "</span>";
+          } else {
+            chips += '<span class="g-chip">Começa ' + fmtFromNow(t.start) + "</span>";
+          }
+          var displayName = t.name.replace(/^#/, "");
+          return '<article class="grade-row' + (selected ? " selected" : "") + '">' +
+            '<div class="grade-times">' +
+              '<div class="grade-start">' + fmtBrasilia(t.start) + ' <span class="tz">BRT</span></div>' +
+              '<div class="grade-mlr-time">MLR fecha <b>' + fmtBrasilia(t.late) + "</b></div>" +
+            "</div>" +
+            '<div class="grade-main">' +
+              '<div class="grade-name"><span class="hash">#</span>' + esc(displayName) + "</div>" +
+              '<div class="grade-chips">' + chips + "</div>" +
+            "</div>" +
+            '<div class="grade-actions">' +
+              gradeButtonHtml(t, "mlr") + gradeButtonHtml(t, "early") +
+            "</div></article>";
+        }
+        function renderGrade() {
+          var body = document.getElementById("gradeBody");
+          var statusEl = document.getElementById("gradeStatus");
+          if (!body) return;
+          if (gradeError && !gradeTournaments.length) {
+            if (statusEl) statusEl.textContent = "A grade não carregou.";
+            body.innerHTML = '<div class="grade-error"><div class="big">Não deu para carregar a grade</div>' +
+              esc(gradeError) +
+              '<br /><button class="btn primary" type="button" id="gradeRetryBtn">Tentar de novo</button></div>';
+            return;
+          }
+          if (!gradeLoadedAt) return; // mantém o "carregando" inicial
+          var query = normalizeText(document.getElementById("gradeSearch").value || "").trim();
+          var buyinRange = document.getElementById("gradeBuyin").value;
+          var typeFilter = document.getElementById("gradeType").value;
+          var list = gradeTournaments.filter(function (t) {
+            if (t.late <= Date.now()) return false;
+            if (query && normalizeText(t.name).indexOf(query) === -1) return false;
+            if (buyinRange) {
+              var parts = buyinRange.split("-");
+              if (t.buyin == null || t.buyin < +parts[0] || t.buyin > +parts[1]) return false;
+            }
+            if (typeFilter === "NLH" && t.type !== "NLH") return false;
+            if (typeFilter === "PLO" && t.type.indexOf("PLO") !== 0) return false;
+            return true;
+          });
+          if (statusEl) {
+            statusEl.innerHTML = "<b>" + gradeTournaments.length + " torneios</b> selecionáveis · " +
+              "atualizado às " + fmtBrasilia(gradeLoadedAt) + " (Brasília)" +
+              (gradePartial ? " · um dos dias falhou, mostrando o que veio" : "");
+          }
+          if (!list.length) {
+            body.innerHTML = '<div class="grade-empty"><div class="big">Nenhum torneio por aqui</div>' +
+              (gradeTournaments.length
+                ? "Nada bate com esses filtros — limpe a busca ou mude a faixa de buy-in."
+                : "Não há torneios com late register aberto na grade de hoje e amanhã.") +
+              "</div>";
+            return;
+          }
+          var html = "", lastDay = null;
+          list.forEach(function (t) {
+            var day = gradeDayKey(t.start);
+            if (day !== lastDay) {
+              if (lastDay !== null) html += "</div>";
+              html += '<h3 class="grade-day">' + esc(gradeDayLabel(t.start)) + '</h3><div class="grade-list">';
+              lastDay = day;
+            }
+            html += gradeRowHtml(t);
+          });
+          html += "</div>";
+          body.innerHTML = html;
+        }
+
+        function switchTab(name) {
+          activeTab = name;
+          document.getElementById("tabGrade").hidden = name !== "grade";
+          document.getElementById("tabAlarms").hidden = name !== "alarms";
+          var btnGrade = document.getElementById("tabBtnGrade");
+          var btnAlarms = document.getElementById("tabBtnAlarms");
+          btnGrade.classList.toggle("active", name === "grade");
+          btnAlarms.classList.toggle("active", name === "alarms");
+          btnGrade.setAttribute("aria-selected", name === "grade" ? "true" : "false");
+          btnAlarms.setAttribute("aria-selected", name === "alarms" ? "true" : "false");
+          if (name === "grade" && !gradeLoadedAt && !gradeLoading) loadGrade();
+          if (name === "grade") renderGrade();
+        }
+        Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (btn) {
+          btn.addEventListener("click", function () { switchTab(btn.getAttribute("data-tab")); });
+        });
+        document.getElementById("gradeRefreshBtn").addEventListener("click", function () {
+          gradeLoadedAt = 0;
+          document.getElementById("gradeBody").innerHTML =
+            '<div class="grade-loading"><span class="spinner"></span><span>Atualizando a grade…</span></div>';
+          loadGrade();
+        });
+        ["gradeSearch", "gradeBuyin", "gradeType"].forEach(function (id) {
+          document.getElementById(id).addEventListener("input", renderGrade);
+          document.getElementById(id).addEventListener("change", renderGrade);
+        });
+        document.getElementById("gradeBody").addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (t.id === "gradeRetryBtn") { gradeError = null; loadGrade(); return; }
+          var btn = t.closest ? t.closest("[data-grade-key]") : null;
+          if (!btn || btn.disabled) return;
+          var key = btn.getAttribute("data-grade-key");
+          var kind = btn.getAttribute("data-grade-kind");
+          var tournament = gradeTournaments.filter(function (x) { return x.key === key; })[0];
+          if (tournament) toggleGradeAlarm(tournament, kind);
+        });
+        // Grade fresca e tempos relativos vivos enquanto a aba estiver aberta
+        setInterval(function () {
+          if (!unlocked || document.hidden) return;
+          if (gradeLoadedAt && Date.now() - gradeLoadedAt > 5 * 60 * 1000) loadGrade();
+          else if (activeTab === "grade" && gradeLoadedAt) renderGrade();
+        }, 30000);
+
         /* ================= sala compartilhada (MQTT, sem banco) =================
            Os três navegadores trocam mensagens ao vivo num tópico com código
            difícil de adivinhar. Nada é retido no servidor: quem entra depois
@@ -1930,6 +3028,9 @@
         function serializeAlarm(a) {
           return {
             id: a.id, name: a.name, nameFromOcr: !!a.nameFromOcr,
+            buyIn: a.buyIn || null, gtd: a.gtd || null,
+            needsBuyIn: !!a.needsBuyIn, needsGtd: !!a.needsGtd,
+            kind: alarmKind(a), gradeKey: a.gradeKey || null,
             owner: a.owner, capturedAt: a.capturedAt,
             closeAt: a.closeAt, sharedStatus: a.sharedStatus,
             candidates: (a.candidates || []).slice(0, 4).map(function (c) {
@@ -1995,11 +3096,18 @@
               id: rec.id, name: String(rec.name).slice(0, 120),
               nameFromOcr: typeof rec.nameFromOcr === "boolean" ? rec.nameFromOcr
                 : !/^Torneio do /.test(rec.name) && !/^Lendo print/.test(rec.name),
+              buyIn: typeof rec.buyIn === "string" ? rec.buyIn.slice(0, 24) : null,
+              gtd: typeof rec.gtd === "string" ? rec.gtd.slice(0, 24) : null,
+              needsBuyIn: !!rec.needsBuyIn, needsGtd: !!rec.needsGtd,
+              kind: ALARM_KINDS[rec.kind] ? rec.kind : "late",
+              gradeKey: typeof rec.gradeKey === "string" ? rec.gradeKey.slice(0, 40) : null,
               owner: rec.owner, thumb: null, status: "reading",
               sharedStatus: rec.sharedStatus,
               capturedAt: rec.capturedAt || Date.now(),
               closeAt: rec.closeAt || null,
-              triggerAt: rec.closeAt ? rec.closeAt - WARN_MS : null,
+              triggerAt: rec.closeAt
+                ? rec.closeAt - (ALARM_KINDS[rec.kind] ? ALARM_KINDS[rec.kind].warnMin : 5) * 60000
+                : null,
               remainingSec: null,
               candidates: sanitizeCandidates(rec.candidates),
               ocrText: "", progress: 0, editing: false, rangAt: null,
@@ -2033,6 +3141,12 @@
           existing.nameFromOcr = typeof rec.nameFromOcr === "boolean" ? rec.nameFromOcr
             : !/^Torneio do /.test(rec.name) && !/^Lendo print/.test(rec.name);
           existing.owner = rec.owner;
+          if ("buyIn" in rec) existing.buyIn = typeof rec.buyIn === "string" ? rec.buyIn.slice(0, 24) : null;
+          if ("gtd" in rec) existing.gtd = typeof rec.gtd === "string" ? rec.gtd.slice(0, 24) : null;
+          if ("needsBuyIn" in rec) existing.needsBuyIn = !!rec.needsBuyIn;
+          if ("needsGtd" in rec) existing.needsGtd = !!rec.needsGtd;
+          if ("kind" in rec) existing.kind = ALARM_KINDS[rec.kind] ? rec.kind : "late";
+          if ("gradeKey" in rec) existing.gradeKey = typeof rec.gradeKey === "string" ? rec.gradeKey.slice(0, 40) : null;
           existing.capturedAt = rec.capturedAt || existing.capturedAt;
           existing.closeAt = rec.closeAt || null;
           existing.sharedStatus = rec.sharedStatus;
@@ -2042,7 +3156,7 @@
           if (localRemovedIds[existing.id]) existing.localRemoved = true;
           if (closeChanged) {
             // Horário novo vale para todos: zera adiar/feito locais
-            existing.triggerAt = existing.closeAt ? existing.closeAt - WARN_MS : null;
+            existing.triggerAt = existing.closeAt ? existing.closeAt - warnMsFor(existing) : null;
             existing.snoozeCount = 0;
             existing.localDone = false;
           }
@@ -2113,6 +3227,13 @@
             // (Mensagens "remove" de versões antigas da página são ignoradas:
             // ninguém mais apaga o alarme dos outros.)
             if (applyRemoveLocal(msg)) { render(); syncRinging(); }
+          } else if (msg.type === "restore-local") {
+            if (currentUser && msg.by === currentUser.id && msg.user === currentUser.id) {
+              delete localRemovedIds[msg.id];
+              var restored = findAlarm(msg.id);
+              if (restored) { restored.localRemoved = false; refreshStatus(restored); }
+              render(); syncRinging();
+            }
           } else if (msg.type === "state") {
             if (msg.to && msg.to !== sessionId) return;
             var news = 0;
@@ -2253,6 +3374,7 @@
           render();
           updatePresence();
           connectRoom();
+          loadGrade();
         }
         document.getElementById("gateForm").addEventListener("submit", function (ev) {
           ev.preventDefault();
