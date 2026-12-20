@@ -537,6 +537,25 @@
       .subtotal-row.st-pending .st-dot { background: var(--amber); }
       .subtotal-row.st-registered .st-dot { background: var(--ok); }
       .subtotal-row.st-registered b { color: var(--ok); }
+      /* Quebra por conta (só aparece com torneio de 2 ou 3 contas):
+         principal, conta 2 e conta 3 somam o total geral, que por sua
+         vez se divide em não registrado + já registrado. */
+      .subtotal .st-section {
+        font-size: .72rem; font-weight: 800; letter-spacing: .08em;
+        text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
+      }
+      .subtotal-row.st-account { font-size: .9rem; }
+      .subtotal-row.st-account b { font-size: .98rem; }
+      .subtotal-row .st-acct-num {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 19px; height: 19px; border-radius: 50%; flex: 0 0 auto;
+        border: 1.5px solid rgba(232,179,75,.65); color: #ffd97a;
+        font-size: .72rem; font-weight: 800; align-self: center;
+      }
+      .subtotal-row.st-grand {
+        border-top: 1px solid rgba(232,179,75,.45);
+        margin-top: 5px; padding-top: 6px;
+      }
       .subtotal .subtotal-detail {
         display: block; margin-top: 5px;
         font-size: .75rem; font-weight: 600; color: var(--muted); line-height: 1.4;
@@ -816,7 +835,7 @@
           </div>
         </div>
         <div class="room-bar" aria-live="polite">
-          <div class="subtotal" id="subtotal" title="Buy-ins da sua lista: Plus conta o dobro por conta (buy-in + addon) e o número de contas (1, 2 ou 3) multiplica o torneio; MLR e Early do mesmo torneio contam uma vez só. Quando o alarme toca, o valor passa de não registrado para já registrado. Remover o cartão depois que tocou (já pegou) não muda o subtotal; remover antes de tocar tira o valor da conta.">
+          <div class="subtotal" id="subtotal" title="Buy-ins da sua lista: Plus conta o dobro por conta (buy-in + addon). Torneio de 1 conta entra só na conta principal; de 2 contas, na principal e na conta 2; de 3, nas três — com mais de uma conta em jogo, o bloco mostra o subtotal de cada conta e o total geral. MLR e Early do mesmo torneio contam uma vez só. Quando o alarme toca, o valor passa de não registrado para já registrado. Remover o cartão depois que tocou (já pegou) não muda o subtotal; remover antes de tocar tira o valor da conta.">
             <div class="subtotal-row st-total"><span class="st-label">Total</span><b>R$ 0</b></div>
             <div class="subtotal-row st-pending"><span class="st-label"><span class="st-dot"></span>Não registrado</span><b>R$ 0</b></div>
             <div class="subtotal-row st-registered"><span class="st-label"><span class="st-dot"></span>Já registrado</span><b>R$ 0</b></div>
@@ -2058,7 +2077,10 @@
         // volta quando o horário passar — vale a foto da remoção).
         // Plus conta o dobro por conta (buy-in + addon), os demais o
         // buy-in simples, e o número de contas (1, 2 ou 3) multiplica o
-        // torneio. MLR e Early do mesmo torneio (mesmo gradeKey) contam
+        // torneio. Havendo torneio com mais de uma conta, o bloco abre a
+        // quebra por conta (principal / conta 2 / conta 3) e o total
+        // geral; sem multi-conta, fica só Total/Não/Já registrado.
+        // MLR e Early do mesmo torneio (mesmo gradeKey) contam
         // uma vez só: o Early tocando já move o torneio inteiro.
         function sanitizeAccounts(v) {
           var n = Math.round(+v);
@@ -2181,9 +2203,12 @@
             var accounts = 1;
             group.forEach(function (a) { accounts = Math.max(accounts, accountsOf(a)); });
             var cost = tournamentCost(value, name, accounts);
+            // Custo em UMA conta (Plus já dobrado): é o que entra em
+            // cada conta que o torneio ocupa na quebra por conta.
+            var unitCost = tournamentCost(value, name, 1);
             var addon = cost != null && isPlusName(name) ? value * accounts : 0;
             return { key: key, alarms: group, state: state, cost: cost,
-                     accounts: accounts, addon: addon };
+                     unitCost: unitCost, accounts: accounts, addon: addon };
           });
         }
         function groupOf(a) {
@@ -2208,32 +2233,69 @@
           if (!el) return;
           var sums = { pending: 0, registered: 0 };
           var counts = { pending: 0, registered: 0 };
+          // Quebra por conta: torneio de 1 conta entra só na principal;
+          // de 2, na principal e na conta 2; de 3, nas três. Cada conta
+          // soma o custo unitário (Plus 2x) dos torneios jogados nela, e
+          // as três somam o total geral.
+          var accountSums = [0, 0, 0];
+          var accountCounts = [0, 0, 0];
+          var hasMultiAccount = false;
           var addons = 0;
           tournamentGroups().forEach(function (g) {
             if (!g.state || g.cost == null) return;
             sums[g.state] += g.cost;
             counts[g.state] += 1;
             addons += g.addon;
+            if (g.accounts > 1) hasMultiAccount = true;
+            for (var i = 0; i < g.accounts; i++) {
+              accountSums[i] += g.unitCost;
+              accountCounts[i] += 1;
+            }
           });
           var total = sums.pending + sums.registered;
           function countLabel(n) {
             return n ? ' <span class="st-count">(' + n +
               (n === 1 ? " torneio" : " torneios") + ")</span>" : "";
           }
-          el.innerHTML =
-            '<div class="subtotal-row st-total"><span class="st-label">Total' +
-              countLabel(counts.pending + counts.registered) +
-              "</span><b>" + fmtMoney(total) + "</b></div>" +
+          var statusRows =
             '<div class="subtotal-row st-pending"><span class="st-label">' +
               '<span class="st-dot"></span>Não registrado' + countLabel(counts.pending) +
               "</span><b>" + fmtMoney(sums.pending) + "</b></div>" +
             '<div class="subtotal-row st-registered"><span class="st-label">' +
               '<span class="st-dot"></span>Já registrado' + countLabel(counts.registered) +
-              "</span><b>" + fmtMoney(sums.registered) + "</b></div>" +
+              "</span><b>" + fmtMoney(sums.registered) + "</b></div>";
+          var detail =
             '<span class="subtotal-detail">Tocou → já registrado; remover depois não muda o total, ' +
               "remover antes de tocar tira da conta · Plus 2x/conta" +
               (addons ? " (addons Plus: " + fmtMoney(addons) + ")" : "") +
-              " · contas multiplicam</span>";
+              (hasMultiAccount
+                ? " · 1 conta = só principal, 2 = principal + conta 2, 3 = nas três"
+                : " · contas multiplicam") +
+              "</span>";
+          if (!hasMultiAccount) {
+            // Sem torneio multi-conta, fica o bloco de sempre, sem poluir.
+            el.innerHTML =
+              '<div class="subtotal-row st-total"><span class="st-label">Total' +
+                countLabel(counts.pending + counts.registered) +
+                "</span><b>" + fmtMoney(total) + "</b></div>" +
+              statusRows + detail;
+            return;
+          }
+          var accountNames = ["Conta principal", "Conta 2", "Conta 3"];
+          var accountRows = '<div class="st-section">Subtotal por conta</div>';
+          accountNames.forEach(function (name, i) {
+            accountRows +=
+              '<div class="subtotal-row st-account"><span class="st-label">' +
+                '<span class="st-acct-num">' + (i + 1) + "</span>" + name +
+                countLabel(accountCounts[i]) +
+                "</span><b>" + fmtMoney(accountSums[i]) + "</b></div>";
+          });
+          el.innerHTML =
+            accountRows +
+            '<div class="subtotal-row st-total st-grand"><span class="st-label">Total geral' +
+              countLabel(counts.pending + counts.registered) +
+              "</span><b>" + fmtMoney(total) + "</b></div>" +
+            statusRows + detail;
         }
         function findAlarm(id) {
           for (var i = 0; i < alarms.length; i++) if (String(alarms[i].id) === String(id)) return alarms[i];
