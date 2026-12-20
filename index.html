@@ -203,7 +203,14 @@
       }
       .card-main { min-width: 0; }
       .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-      .card-name { font-weight: 800; font-size: 1.08rem; line-height: 1.3; word-break: break-word; }
+      .card-name { font-weight: 800; font-size: 1.22rem; line-height: 1.3; word-break: break-word; letter-spacing: -.01em; }
+      .card-name.generic { color: var(--muted); font-size: 1.05rem; }
+      .name-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+      .name-form input {
+        flex: 1 1 230px; border: 1px solid var(--amber); border-radius: 10px;
+        background: var(--panel-2); color: var(--ink); padding: 10px 12px; font-weight: 700;
+      }
+      .name-form input:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
       .status {
         flex: 0 0 auto; font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
         border-radius: 999px; padding: 4px 10px; background: var(--panel-2); color: var(--muted);
@@ -435,9 +442,9 @@
           <input type="file" id="fileInput" accept="image/*" multiple hidden />
 
           <ol class="steps">
-            <li><span class="n">1</span><span>Abra o lobby do torneio e tire o print mostrando <b>quanto falta</b> para o late register fechar.</span></li>
+            <li><span class="n">1</span><span>Abra o lobby do torneio e tire o print mostrando a <b>faixa laranja com o nome</b>, o <b>buy-in</b> e <b>quanto falta</b> para o late register fechar.</span></li>
             <li><span class="n">2</span><span>Cole aqui com <kbd>Ctrl</kbd> + <kbd>V</kbd>. Repita para cada torneio da grade.</span></li>
-            <li><span class="n">3</span><span>Confira o tempo lido em cada cartão. O alarme toca <b>5 minutos antes</b> do fechamento.</span></li>
+            <li><span class="n">3</span><span>Confira o <b>título de cada cartão</b> — nome da faixa laranja + buy-in, ex.: <b>FS PLUS 5</b> — e o tempo lido. O alarme toca <b>5 minutos antes</b> do fechamento.</span></li>
           </ol>
 
           <div class="manual">
@@ -445,8 +452,8 @@
             <p>Digite quanto tempo falta para o late register fechar, do jeito que aparece no lobby.</p>
             <form id="manualForm">
               <div class="field">
-                <label for="manualName">Nome do torneio</label>
-                <input id="manualName" type="text" placeholder="Ex.: $22 Mystery Bounty" autocomplete="off" />
+                <label for="manualName">Nome do torneio (título do cartão)</label>
+                <input id="manualName" type="text" placeholder="Ex.: FS PLUS 5" autocomplete="off" required />
               </div>
               <div class="field">
                 <label for="manualTime">Tempo restante (h:mm:ss ou mm:ss)</label>
@@ -672,36 +679,243 @@
             .slice(0, 4);
         }
 
-        var NAME_HINTS = ["gtd", "ko", "bounty", "freezeout", "turbo", "hyper", "mystery", "progressive",
-          "sunday", "million", "deepstack", "rebuy", "satellite", "satelite", "championship", "series",
-          "special", "mega", "super", "grand", "main event", "warm", "daily", "nightly", "big", "hot"];
-        var NAME_JUNK = ["late", "registro", "inscricao", "blind", "buy-in", "stack", "jogadores",
-          "premiacao", "garantido", "mesa", "posicao", "restante", "fecha", "inicio", "duracao",
-          "intervalo", "nivel", "fichas", "entradas", "entries", "lobby", "torneio iniciado"];
+        /* ---------- nome do torneio (título do cartão) ----------
+           O título de cada cartão é o nome que aparece no print do lobby
+           (ex.: "#FS Battle", "20.000 GTD #FS WarmUp"). A leitura procura
+           sinais fortes de nome de torneio — hashtag da série, GTD, valor,
+           palavras típicas — e usa o tamanho da fonte no print (o nome no
+           lobby/centro da mesa é grande). Sem sinal forte, não chuta: o
+           cartão pede o nome na mão, para não virar nome de jogador. */
+        var NAME_HINTS = ["battle", "warmup", "bounty", "mystery", "freezeout", "turbo", "hyper",
+          "deepstack", "deep stack", "main event", "sunday", "million", "satellite", "satelite",
+          "progressive", "rebuy", "championship", "series", "special", "especial", "mega", "super",
+          "grand", "daily", "nightly", "big", "hot", "ko", "pko", "knockout", "high roller", "roller",
+          "copa", "liga", "festival", "challenge", "cup", "trophy", "freeroll", "freebuy", "addon",
+          "add-on", "flight", "circuito", "ranking", "desafio", "arena", "elite", "prime", "royal",
+          "gold", "diamond", "platinum", "masters", "open", "classic", "express", "sprint", "flash",
+          "storm", "king", "queen", "ace", "shark", "relampago", "noturno", "semanal", "aniversario",
+          "beneficente", "solidario", "classificatorio", "seletivo", "gratuito", "vip", "lendas",
+          "campeoes", "estrelas", "diamante", "ouro", "warm", "battie", "bounly"];
+        var NAME_JUNK = ["late register", "registro tardio", "inscricao", "blind", "stack medio",
+          "jogadores", "restantes", "premiacao", "premio garantido", "buy-in", "buy in", "posicao",
+          "fichas", "entradas", "entries", "inicio:", "duracao", "intervalo", "proximo nivel",
+          "nivel atual", "fecha em", "encerra em", "tempo restante", "restam", "classificacao",
+          "estrutura", "regras", "inscrever", "cancelar", "observadores", "media de fichas",
+          "total de fichas", "premios", "payout", "relogio", "torneio iniciado", "mesa final",
+          "sua posicao", "seu stack", "garantida", "em andamento", "registrado", "assistir"];
 
-        function extractName(text) {
-          var lines = String(text || "").split(/\n+/).map(function (l) { return l.trim(); })
-            .filter(function (l) { return l.length >= 5 && l.length <= 70; });
-          var best = null, bestScore = -1;
-          lines.forEach(function (line, idx) {
-            var norm = normalizeText(line);
-            var letters = (line.match(/[A-Za-zÀ-ÿ]/g) || []).length;
-            if (letters < 4) return;
-            if (/^\d/.test(line) && !/[A-Za-zÀ-ÿ]{4,}/.test(line)) return;
-            var score = 0;
-            NAME_HINTS.forEach(function (h) { if (norm.indexOf(h) !== -1) score += 14; });
-            NAME_JUNK.forEach(function (j) { if (norm.indexOf(j) !== -1) score -= 30; });
-            if (/r\$|\$|€/.test(norm)) score += 10;
-            if (/\d/.test(line)) score += 4;
-            if (idx < 6) score += 8 - idx;
-            if (line.length >= 10 && line.length <= 48) score += 6;
-            if (/[:;]\d{2}/.test(line)) score -= 25;
-            if (score > bestScore) { bestScore = score; best = line; }
+        function cleanTournamentName(raw) {
+          var s = String(raw || "").replace(/\s+/g, " ").trim();
+          s = s.replace(/^(torneio|nome|evento)\s*[:\-–—]\s*/i, "");
+          s = s.replace(/\s*[\|\-–—]\s*(lobby|suprema\s*poker|supremapoker)\s*$/i, "");
+          // Confusões típicas de OCR nos nomes da grade
+          s = s.replace(/#\s*F\s*S\b/gi, "#FS").replace(/#F5\b/gi, "#FS");
+          s = s.replace(/#\s+(?=[A-Za-z]{1,4}\b)/g, "#");
+          s = s.replace(/\b(\d[\d.,]*)\s*(?:GT0|GTO|GTD)\b/gi, "$1 GTD");
+          s = s.replace(/\bwarm\s+up\b/gi, "WarmUp");
+          s = s.replace(/^[^A-Za-zÀ-ÿ0-9#\$€]+/, "").replace(/[^A-Za-zÀ-ÿ0-9\)\]]+$/, "").trim();
+          return s.slice(0, 80).trim();
+        }
+
+        function scoreTournamentName(name, idx, heightRatio) {
+          if (!name || name.length < 4 || name.length > 80) return -999;
+          var norm = normalizeText(name);
+          var letters = (name.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+          if (letters < 3) return -999;
+          if (/^(suprema\s*poker|poker|lobby|torneio|mesa)$/.test(norm)) return -999;
+          var score = 0;
+          var hasHashtag = /#[a-z]{2,}/.test(norm);
+          var hasGtd = /\bgtd\b/.test(norm);
+          var hasCurrency = /(r\$|\$|€)\s*\d/.test(norm);
+          if (hasHashtag) score += 38;
+          if (/\d[\d.,]*\s*gtd\b/.test(norm)) score += 38;
+          else if (hasGtd) score += 22;
+          if (hasCurrency) score += 16;
+          var hintCount = 0;
+          NAME_HINTS.forEach(function (h) {
+            var re = new RegExp("\\b" + h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
+            if (re.test(norm)) { hintCount += 1; score += 16; }
           });
-          if (best && bestScore >= 6) {
-            return best.replace(/\s{2,}/g, " ").replace(/^[^A-Za-zÀ-ÿ$€R]+/, "").trim();
+          NAME_JUNK.forEach(function (j) { if (norm.indexOf(j) !== -1) score -= 34; });
+          if (/[:;]\d{2}/.test(name)) score -= 45;              // é um relógio/contador
+          if (/\d\s*\/\s*\d/.test(name)) score -= 25;           // blinds ou jogadores x/y
+          if (/%/.test(name)) score -= 20;
+          if (/:/.test(name)) score -= 14;                      // rótulo tipo "Buy-in:"
+          var words = name.split(/\s+/).filter(Boolean);
+          var titleWords = words.filter(function (w) { return /^[A-ZÀ-Þ][a-zà-ÿ]{2,}/.test(w); }).length;
+          var capsWords = words.filter(function (w) { return /^[A-ZÀ-Þ]{3,}$/.test(w); }).length;
+          score += Math.min(12, titleWords * 3) + Math.min(8, capsWords * 2);
+          if (/\d/.test(name)) score += 4;
+          if (name.length >= 8 && name.length <= 55) score += 8;
+          else if (name.length > 55) score -= 6;
+          if (words.length >= 2 && words.length <= 7) score += 6;
+          else if (words.length === 1) score -= 4;
+          if (idx < 3) score += 6;
+          else if (idx < 8) score += 3;
+          // Nome do torneio costuma estar em fonte bem maior que o resto
+          if (heightRatio && heightRatio > 1.15) score += Math.min(28, (heightRatio - 1) * 24);
+          // Sem nenhum sinal de torneio (e sem fonte grande), não aceita:
+          // evita o título virar nome de jogador ou texto qualquer do lobby.
+          var hasSignal = hasHashtag || hasGtd || hasCurrency || hintCount > 0 ||
+            (heightRatio && heightRatio >= 1.45) || (/\d/.test(name) && titleWords >= 1);
+          if (!hasSignal) return -999;
+          return score;
+        }
+
+        // Alturas das linhas do OCR, para saber o que está em fonte grande.
+        function ocrLineHeights(ocrData) {
+          var byText = {}, heights = [];
+          function take(line) {
+            if (!line || !line.bbox) return;
+            var h = (line.bbox.y1 || 0) - (line.bbox.y0 || 0);
+            var key = normalizeText(String(line.text || "").trim());
+            if (h > 0 && key) {
+              heights.push(h);
+              if (!byText[key] || byText[key] < h) byText[key] = h;
+            }
+          }
+          if (ocrData && Array.isArray(ocrData.lines)) ocrData.lines.forEach(take);
+          if (!heights.length && ocrData && Array.isArray(ocrData.blocks)) {
+            ocrData.blocks.forEach(function (b) {
+              (b.paragraphs || []).forEach(function (par) { (par.lines || []).forEach(take); });
+            });
+          }
+          heights.sort(function (a, b) { return a - b; });
+          var median = heights.length ? heights[Math.floor(heights.length / 2)] : 0;
+          return { byText: byText, median: median };
+        }
+
+        // Retorna { name, score } ou null se nenhum nome foi lido com confiança.
+        function extractName(text, ocrData) {
+          var rawLines = String(text || "").split(/\n+/)
+            .map(function (l) { return l.trim(); }).filter(Boolean);
+          if (!rawLines.length) return null;
+          var geo = ocrLineHeights(ocrData);
+          function ratioFor(raw) {
+            if (!geo.median) return 0;
+            var h = geo.byText[normalizeText(String(raw || "").trim())];
+            return h ? h / geo.median : 0;
+          }
+          var seen = {}, best = null, bestScore = -999;
+          function consider(raw, idx, heightRatio, penalty) {
+            var name = cleanTournamentName(raw);
+            if (!name) return;
+            var key = normalizeText(name);
+            var score = scoreTournamentName(name, idx, heightRatio) - (penalty || 0);
+            if (seen[key] != null && seen[key] >= score) return;
+            seen[key] = score;
+            if (score > bestScore) { bestScore = score; best = name; }
+          }
+          rawLines.forEach(function (line, idx) {
+            var ratio = ratioFor(line);
+            consider(line, idx, ratio);
+            // Nome pode vir grudado com outro campo, separado por | ou •
+            line.split(/[|•·]/).forEach(function (seg) {
+              if (seg.trim() && seg.trim() !== line) consider(seg, idx, ratio);
+            });
+          });
+          // Nome quebrado em duas linhas (ex.: "20.000 GTD" / "#FS WarmUp")
+          for (var i = 0; i + 1 < rawLines.length; i++) {
+            if (rawLines[i].length <= 45 && rawLines[i + 1].length <= 45) {
+              consider(rawLines[i] + " " + rawLines[i + 1], i,
+                Math.max(ratioFor(rawLines[i]), ratioFor(rawLines[i + 1])), 10);
+            }
+          }
+          if (best && bestScore >= 24) return { name: best, score: bestScore };
+          return null;
+        }
+
+        function isGenericName(a) {
+          return !a.nameFromOcr || /^Torneio do /.test(a.name || "") || /^Lendo print/.test(a.name || "");
+        }
+
+        /* Buy-in do print, para montar o título "<NOME> <buy-in>"
+           (ex.: faixa laranja "#FS Plus" + Buy-in 5 → "FS PLUS 5"). */
+        function formatBuyIn(value) {
+          if (!isFinite(value) || value <= 0) return null;
+          if (Math.round(value) === value) return String(Math.round(value));
+          return value.toFixed(2).replace(".", ",");
+        }
+        function parseBuyInNumber(raw) {
+          var m = String(raw || "").trim().match(/^(?:R\$|\$|€)?\s*(\d+(?:[.,]\d{1,2})?)$/i);
+          if (!m) return null;
+          var v = parseFloat(m[1].replace(",", "."));
+          if (!isFinite(v) || v <= 0 || v > 100000) return null;
+          return v;
+        }
+        function ocrWords(ocrData) {
+          var words = [];
+          function take(w) {
+            if (w && w.bbox && typeof w.text === "string" && w.text.trim()) words.push(w);
+          }
+          if (ocrData && Array.isArray(ocrData.words)) ocrData.words.forEach(take);
+          if (!words.length && ocrData && Array.isArray(ocrData.blocks)) {
+            ocrData.blocks.forEach(function (b) {
+              (b.paragraphs || []).forEach(function (par) {
+                (par.lines || []).forEach(function (line) { (line.words || []).forEach(take); });
+              });
+            });
+          }
+          return words;
+        }
+        function extractBuyIn(text, ocrData) {
+          var words = ocrWords(ocrData);
+          var anchor = null;
+          for (var i = 0; i < words.length; i++) {
+            var norm = normalizeText(words[i].text).replace(/[^a-z-]/g, "");
+            if (/^buy-?in$/.test(norm) || norm === "entrada") { anchor = words[i].bbox; break; }
+            if (norm === "buy" && words[i + 1] &&
+                normalizeText(words[i + 1].text).replace(/[^a-z]/g, "") === "in") {
+              var b1 = words[i].bbox, b2 = words[i + 1].bbox;
+              anchor = { x0: Math.min(b1.x0, b2.x0), y0: Math.min(b1.y0, b2.y0),
+                         x1: Math.max(b1.x1, b2.x1), y1: Math.max(b1.y1, b2.y1) };
+              break;
+            }
+          }
+          if (anchor) {
+            // O valor fica logo abaixo do "Buy-in" (ou ao lado, na mesma linha).
+            // A posição evita confundir com o GTD ("6k") e com jogadores (220/614).
+            var aCx = (anchor.x0 + anchor.x1) / 2, aH = Math.max(8, anchor.y1 - anchor.y0);
+            var aW = Math.max(30, anchor.x1 - anchor.x0);
+            var best = null, bestScore = -Infinity;
+            words.forEach(function (w) {
+              if (/k$/i.test(w.text.trim())) return;              // GTD 6k não é buy-in
+              var v = parseBuyInNumber(w.text);
+              if (v == null) return;
+              var cx = (w.bbox.x0 + w.bbox.x1) / 2, cy = (w.bbox.y0 + w.bbox.y1) / 2;
+              var dy = w.bbox.y0 - anchor.y1;
+              var score = null;
+              if (dy >= -aH * 0.4 && dy <= aH * 3.2 && Math.abs(cx - aCx) <= aW * 1.1) {
+                score = 100 - Math.abs(cx - aCx) / aW * 40 - Math.max(0, dy) / aH * 12;
+              } else if (Math.abs(cy - (anchor.y0 + anchor.y1) / 2) <= aH * 0.8 &&
+                         w.bbox.x0 >= anchor.x1 - 4 && w.bbox.x0 - anchor.x1 <= aW * 3) {
+                score = 80 - (w.bbox.x0 - anchor.x1) / aW * 10;
+              }
+              if (score != null && score > bestScore) { bestScore = score; best = v; }
+            });
+            if (best != null) return { value: best, label: formatBuyIn(best), via: "posicao" };
+          }
+          var m = String(text || "").match(/buy[\s-]?in\s*[:\-]?\s*(?:R\$|\$|€)?\s*(\d+(?:[.,]\d{1,2})?)\b(?!\s*k\b)/i) ||
+                  String(text || "").match(/entrada\s*[:\-]\s*(?:R\$|\$|€)?\s*(\d+(?:[.,]\d{1,2})?)\b(?!\s*k\b)/i);
+          if (m) {
+            var v2 = parseBuyInNumber(m[1]);
+            if (v2 != null) return { value: v2, label: formatBuyIn(v2), via: "texto" };
           }
           return null;
+        }
+
+        // Título do cartão: nome sem "#", em maiúsculas, + buy-in ao lado.
+        function formatTournamentTitle(name, buyIn) {
+          var title = cleanTournamentName(name).replace(/#/g, "")
+            .replace(/\s+/g, " ").trim().toUpperCase();
+          if (buyIn && buyIn.label) {
+            var tail = title.match(/(\d+(?:[.,]\d{1,2})?)$/);
+            var tailValue = tail ? parseFloat(tail[1].replace(",", ".")) : null;
+            if (tailValue == null || Math.abs(tailValue - buyIn.value) > 0.001) {
+              title = title + " " + buyIn.label;
+            }
+          }
+          return title.slice(0, 80).trim();
         }
 
         /* ================= som / notificação ================= */
@@ -824,7 +1038,7 @@
             id: uid("a"),
             name: data.name || (data.status === "reading" ? "Lendo print…" :
               "Torneio do " + (currentUser ? currentUser.name : seq)),
-            nameFromOcr: !!data.nameFromOcr,
+            nameFromOcr: !!(data.nameFromOcr || data.name),
             owner: currentUser ? currentUser.id : "felipe",
             thumb: data.thumb || null,
             status: data.status || "reading",
@@ -858,45 +1072,56 @@
         }
 
         function cardHtml(a) {
-          var html = '<article class="card ' + a.status + ' owner-' + esc(a.owner) + '" data-card="' + a.id + '">';
+          var html = '<article class="card ' + a.status + ' owner-' + esc(a.owner) + '" data-card="' + esc(a.id) + '">';
           if (a.thumb) {
-            html += '<img class="thumb" src="' + a.thumb + '" alt="Print de ' + esc(a.name) + '" data-zoom="' + a.id + '" title="Clique para ampliar o print" />';
+            html += '<img class="thumb" src="' + a.thumb + '" alt="Print de ' + esc(a.name) + '" data-zoom="' + esc(a.id) + '" title="Clique para ampliar o print" />';
           } else {
             html += '<div class="thumb-placeholder" aria-hidden="true">' + esc(ownerName(a.owner).charAt(0)) + '</div>';
           }
           html += '<div class="card-main">';
-          html += '<div class="card-top"><div class="card-name">' + esc(a.name) + '</div>' +
+          html += '<div class="card-top"><div class="card-name' +
+                  (a.status !== "reading" && isGenericName(a) ? " generic" : "") + '">' + esc(a.name) + '</div>' +
                   '<span class="status ' + (a.status === "needs" ? "needs" : a.status) + '">' + statusLabel(a) + '</span></div>';
           html += '<span class="owner-chip"><span class="dot"></span>Adicionado por ' + esc(ownerName(a.owner)) +
                   (currentUser && a.owner === currentUser.id ? " (você)" : "") + '</span>';
+          if (a.status !== "reading" && a.status !== "needs" && isGenericName(a)) {
+            html += '<p class="card-note warn">Não li o nome do torneio neste print. Digite o nome que aparece no lobby para ele virar o título do cartão (vale para os três):</p>' +
+              '<form class="name-form" data-name-form="' + esc(a.id) + '">' +
+                '<input type="text" name="tname" placeholder="Ex.: FS PLUS 5" aria-label="Nome do torneio" autocomplete="off" />' +
+                '<button class="btn primary small" type="submit">Salvar nome</button>' +
+              '</form>';
+          }
 
           if (a.status === "reading") {
-            html += '<div class="reading"><span class="spinner"></span><span data-progress-label="' + a.id + '">' +
+            html += '<div class="reading"><span class="spinner"></span><span data-progress-label="' + esc(a.id) + '">' +
                     (currentUser && a.owner !== currentUser.id
                       ? "Lendo o print de " + esc(ownerName(a.owner)) + "…"
                       : "Lendo o contador do print…") + '</span></div>' +
-                    '<div class="progress-track"><div class="progress-bar" data-progress-bar="' + a.id + '"></div></div>';
+                    '<div class="progress-track"><div class="progress-bar" data-progress-bar="' + esc(a.id) + '"></div></div>';
           } else if (a.status === "needs") {
             html += '<p class="card-note warn">Não consegui ler o tempo neste print. Digite quanto falta para fechar, do jeito que está no lobby:</p>' +
-              '<form class="needs-form" data-needs-form="' + a.id + '">' +
-                '<input type="text" inputmode="numeric" placeholder="Ex.: 1:23:45" aria-label="Tempo restante para fechar" />' +
+              '<form class="needs-form" data-needs-form="' + esc(a.id) + '">' +
+                (isGenericName(a)
+                  ? '<input type="text" name="tname" placeholder="Nome do torneio (ex.: FS PLUS 5)" aria-label="Nome do torneio" autocomplete="off" style="width:auto;flex:1 1 220px;font-family:inherit" />'
+                  : '') +
+                '<input type="text" name="ttime" inputmode="numeric" placeholder="Ex.: 1:23:45" aria-label="Tempo restante para fechar" />' +
                 '<button class="btn primary small" type="submit">Ativar alarme</button>' +
               '</form>';
           } else if (a.closeAt) {
             html += '<div class="times">' +
               '<div class="time-box alarm"><div class="t-label">Alarme toca em</div>' +
-                '<div class="t-value" data-count-trigger="' + a.id + '">--:--</div>' +
+                '<div class="t-value" data-count-trigger="' + esc(a.id) + '">--:--</div>' +
                 '<div class="t-sub">às ' + fmtClock(a.triggerAt) + '</div></div>' +
               '<div class="time-box"><div class="t-label">Late register fecha em</div>' +
-                '<div class="t-value" data-count-close="' + a.id + '">--:--</div>' +
+                '<div class="t-value" data-count-close="' + esc(a.id) + '">--:--</div>' +
                 '<div class="t-sub">às ' + fmtClock(a.closeAt) + '</div></div>' +
               '</div>';
             if (a.status === "ringing") {
               html += '<p class="card-note warn">⏰ Faltam menos de 5 minutos — entra agora no max late register!</p>' +
                 '<div class="snooze-row"><span class="snooze-label">Adiar alarme:</span>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + a.id + '" data-min="1">1 min</button>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + a.id + '" data-min="3">3 min</button>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + a.id + '" data-min="5">5 min</button></div>';
+                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="1">1 min</button>' +
+                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="3">3 min</button>' +
+                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="5">5 min</button></div>';
             } else if (a.status === "active" && a.snoozeCount) {
               html += '<p class="card-note warn">Adiado só para você — toca de novo às ' + fmtClock(a.triggerAt) +
                       ' (late register fecha às ' + fmtClock(a.closeAt) + '). Para os outros, segue o horário normal.</p>';
@@ -910,14 +1135,14 @@
           if (a.candidates && a.candidates.length > 1 && a.status !== "reading") {
             html += '<div class="alts"><span>Outro tempo lido no print? Toque para trocar:</span>';
             a.candidates.slice(1).forEach(function (c) {
-              html += '<button type="button" class="alt-btn" data-alt="' + a.id + '" data-sec="' + c.sec + '">' +
+              html += '<button type="button" class="alt-btn" data-alt="' + esc(a.id) + '" data-sec="' + c.sec + '">' +
                       esc(c.label) + " → " + fmtDurLong(c.sec) + "</button>";
             });
             html += "</div>";
           }
 
           if (a.editing) {
-            html += '<form class="edit-form" data-edit-form="' + a.id + '">' +
+            html += '<form class="edit-form" data-edit-form="' + esc(a.id) + '">' +
               '<div class="edit-grid">' +
                 '<div class="field"><label>Nome do torneio</label>' +
                   '<input type="text" name="name" value="' + esc(a.name) + '" /></div>' +
@@ -927,20 +1152,20 @@
               "</div>" +
               '<div class="card-actions" style="margin-top:0">' +
                 '<button class="btn primary small" type="submit">Salvar</button>' +
-                '<button class="btn small" type="button" data-cancel-edit="' + a.id + '">Cancelar</button>' +
+                '<button class="btn small" type="button" data-cancel-edit="' + esc(a.id) + '">Cancelar</button>' +
               "</div></form>";
           }
 
           html += '<div class="card-actions">';
           if (a.status === "ringing") {
-            html += '<button class="btn danger small" type="button" data-done="' + a.id + '" title="Para o alarme só para você">Já entrei — parar alarme</button>';
+            html += '<button class="btn danger small" type="button" data-done="' + esc(a.id) + '" title="Para o alarme só para você">Já entrei — parar alarme</button>';
           } else if (a.status === "active") {
-            html += '<button class="btn small" type="button" data-done="' + a.id + '" title="Marca como feito só para você">Já entrei</button>';
+            html += '<button class="btn small" type="button" data-done="' + esc(a.id) + '" title="Marca como feito só para você">Já entrei</button>';
           }
           if (a.status !== "reading") {
-            html += '<button class="btn small" type="button" data-edit="' + a.id + '">' + (a.editing ? "Fechar edição" : "Editar") + "</button>";
+            html += '<button class="btn small" type="button" data-edit="' + esc(a.id) + '">' + (a.editing ? "Fechar edição" : "Editar nome/tempo") + "</button>";
           }
-          html += '<button class="btn small" type="button" data-remove="' + a.id + '" title="Remove o alarme para todos da sala">Remover</button>';
+          html += '<button class="btn small" type="button" data-remove="' + esc(a.id) + '" title="Remove o alarme para todos da sala">Remover</button>';
           html += "</div>";
 
           if (a.ocrText) {
@@ -951,8 +1176,38 @@
         }
 
         function render() {
+          // Não apaga o que a pessoa está digitando num cartão (nome/tempo)
+          // quando a lista sincroniza ou um alarme muda de estado.
+          var keep = null;
+          var activeEl = document.activeElement;
+          if (activeEl && cardsEl.contains(activeEl) && activeEl.tagName === "INPUT") {
+            var form = activeEl.closest ? activeEl.closest("form") : null;
+            if (form) {
+              keep = {
+                formAttr: form.hasAttribute("data-name-form") ? "data-name-form" :
+                  form.hasAttribute("data-needs-form") ? "data-needs-form" :
+                  form.hasAttribute("data-edit-form") ? "data-edit-form" : null,
+                formId: form.getAttribute("data-name-form") || form.getAttribute("data-needs-form") ||
+                  form.getAttribute("data-edit-form"),
+                inputName: activeEl.getAttribute("name"),
+                value: activeEl.value,
+                start: activeEl.selectionStart, end: activeEl.selectionEnd
+              };
+            }
+          }
           var list = sortedAlarms();
           cardsEl.innerHTML = list.map(cardHtml).join("");
+          if (keep && keep.formAttr && keep.formId) {
+            var newForm = cardsEl.querySelector("form[" + keep.formAttr + '="' + keep.formId + '"]');
+            var newInput = newForm && (keep.inputName
+              ? newForm.querySelector('[name="' + keep.inputName + '"]')
+              : newForm.querySelector("input"));
+            if (newInput) {
+              newInput.value = keep.value;
+              newInput.focus();
+              try { newInput.setSelectionRange(keep.start, keep.end); } catch (e) {}
+            }
+          }
           emptyEl.style.display = alarms.length ? "none" : "";
           var active = alarms.filter(function (a) { return a.status === "active" || a.status === "ringing"; }).length;
           var reading = alarms.filter(function (a) { return a.status === "reading"; }).length;
@@ -1037,11 +1292,28 @@
           var form = ev.target;
           var needsId = form.getAttribute("data-needs-form");
           var editId = form.getAttribute("data-edit-form");
-          if (needsId) {
+          var nameId = form.getAttribute("data-name-form");
+          if (nameId) {
+            var n = findAlarm(nameId);
+            var typedName = form.querySelector('[name="tname"]').value.trim();
+            if (!n) return;
+            if (!typedName) { toast("Digite o nome do torneio do jeito que aparece no lobby."); return; }
+            n.name = typedName.slice(0, 80);
+            n.nameFromOcr = true;
+            touchAlarm(n); publishUpsert(n);
+            render(); syncRinging();
+            toast("Nome salvo no título e enviado para a sala: " + n.name + ".");
+          } else if (needsId) {
             var a = findAlarm(needsId);
-            var sec = parseTypedDuration(form.querySelector("input").value);
+            var timeInput = form.querySelector('[name="ttime"]') || form.querySelector("input");
+            var sec = parseTypedDuration(timeInput.value);
             if (!a) return;
             if (sec == null || sec <= 0) { toast("Não entendi esse tempo. Use o formato 1:23:45 ou 23:45."); return; }
+            var needsName = form.querySelector('[name="tname"]');
+            if (needsName && needsName.value.trim()) {
+              a.name = needsName.value.trim().slice(0, 80);
+              a.nameFromOcr = true;
+            }
             setTimes(a, sec, Date.now());
             touchAlarm(a); publishUpsert(a);
             render(); syncRinging();
@@ -1052,7 +1324,7 @@
             if (!e) return;
             var name = form.querySelector('[name="name"]').value.trim();
             var sec2 = parseTypedDuration(form.querySelector('[name="time"]').value);
-            if (name) e.name = name;
+            if (name) { e.name = name.slice(0, 80); e.nameFromOcr = true; }
             if (sec2 != null && sec2 > 0) setTimes(e, sec2, Date.now());
             e.editing = false;
             touchAlarm(e); publishUpsert(e);
@@ -1172,6 +1444,226 @@
           if (lab && label) lab.textContent = label;
         }
 
+        /* ---------- faixa laranja com o nome do torneio ----------
+           Nos prints do lobby/mesa o nome do torneio fica num texto sobre
+           fundo laranja (ex.: "#FS Plus" no topo). Detectamos a região de
+           fundo laranja, recortamos e rodamos OCR só nela — bem mais
+           confiável que procurar o nome no print inteiro. */
+        function isOrangePixel(r, g, b) {
+          return r > 140 && g > 60 && g < 218 && b < 145 &&
+                 r > g + 25 && g > b + 25 && (r - b) > 90;
+        }
+        function detectOrangeBands(img) {
+          var W = img.naturalWidth, H = img.naturalHeight;
+          if (!W || !H) return [];
+          var scale = Math.min(1, 1400 / W);
+          var w = Math.max(1, Math.round(W * scale)), h = Math.max(1, Math.round(H * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          var px;
+          try { px = ctx.getImageData(0, 0, w, h).data; } catch (e) { return []; }
+          var step = w > 900 ? 2 : 1;
+          var minSpan = Math.max(70, w * 0.13);
+          var bands = [], current = null;
+          for (var y = 0; y < h; y += step) {
+            var count = 0, minX = -1, maxX = -1;
+            for (var x = 0; x < w; x += step) {
+              var i = (y * w + x) * 4;
+              if (isOrangePixel(px[i], px[i + 1], px[i + 2])) {
+                count += 1;
+                if (minX === -1) minX = x;
+                maxX = x;
+              }
+            }
+            var span = maxX >= 0 ? maxX - minX + 1 : 0;
+            var density = span ? (count * step) / span : 0;
+            var isBandRow = span >= minSpan && density >= 0.48;
+            if (isBandRow) {
+              if (!current || y - current.y1 > step * 4) {
+                current = { x0: minX, x1: maxX, y0: y, y1: y, orange: 0 };
+                bands.push(current);
+              }
+              current.y1 = y;
+              current.x0 = Math.min(current.x0, minX);
+              current.x1 = Math.max(current.x1, maxX);
+              current.orange += count * step * step;
+            }
+          }
+          return bands.map(function (b) {
+            var bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+            return {
+              x: b.x0 / scale, y: b.y0 / scale, width: bw / scale, height: bh / scale,
+              fill: b.orange / (bw * bh), area: bw * bh
+            };
+          }).filter(function (b) {
+            return b.height >= 9 && b.height <= H * 0.30 &&
+                   b.width >= Math.max(70, W * 0.13) &&
+                   b.width / b.height >= 2.1 && b.fill >= 0.32;
+          }).sort(function (a, b) { return b.area * b.fill - a.area * a.fill; }).slice(0, 3);
+        }
+
+        // Recorte da faixa virando texto preto sobre branco para o OCR.
+        // lightText=false: texto escuro sobre laranja (caso do lobby);
+        // lightText=true: texto branco sobre laranja.
+        function orangeBandCanvas(img, band, lightText) {
+          var padX = band.width * 0.03 + 4, padY = band.height * 0.16 + 2;
+          var sx = Math.max(0, band.x - padX), sy = Math.max(0, band.y - padY);
+          var sw = Math.min(img.naturalWidth - sx, band.width + padX * 2);
+          var sh = Math.min(img.naturalHeight - sy, band.height + padY * 2);
+          var scale = Math.min(5, Math.max(1, 150 / sh), 2000 / sw);
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(sw * scale));
+          canvas.height = Math.max(1, Math.round(sh * scale));
+          var ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          try {
+            var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            var px = data.data;
+            for (var i = 0; i < px.length; i += 4) {
+              var r = px[i], g = px[i + 1], b = px[i + 2];
+              var lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              var isText;
+              if (lightText) {
+                isText = lum > 185 && (Math.max(r, g, b) - Math.min(r, g, b)) < 70;
+              } else {
+                // Texto escuro (preto/marrom da borda), sem confundir com
+                // o fundo azul/verde ao redor da faixa
+                isText = lum < 125 && !(b > r + 30) && !(g > r + 30);
+              }
+              var v = isText ? 0 : 255;
+              px[i] = px[i + 1] = px[i + 2] = v;
+            }
+            // Remove ruído encostado na borda do recorte (troféu, oval azul,
+            // moldura): o texto do nome fica no meio da faixa, sem tocar a borda.
+            var cw = canvas.width, ch = canvas.height;
+            var seen = new Uint8Array(cw * ch);
+            var stack = new Int32Array(cw * ch);
+            for (var start = 0; start < cw * ch; start++) {
+              if (seen[start] || px[start * 4] > 127) continue;
+              var sp = 0, comp = [], touches = false;
+              stack[sp++] = start; seen[start] = 1;
+              while (sp > 0) {
+                var cur = stack[--sp];
+                comp.push(cur);
+                var cx = cur % cw, cy = (cur - cx) / cw;
+                if (cx === 0 || cy === 0 || cx === cw - 1 || cy === ch - 1) touches = true;
+                var nb = [cur - 1, cur + 1, cur - cw, cur + cw];
+                var ok = [cx > 0, cx < cw - 1, cy > 0, cy < ch - 1];
+                for (var k = 0; k < 4; k++) {
+                  var nIdx = nb[k];
+                  if (ok[k] && !seen[nIdx] && px[nIdx * 4] <= 127) {
+                    seen[nIdx] = 1; stack[sp++] = nIdx;
+                  }
+                }
+              }
+              if (touches) {
+                for (var c = 0; c < comp.length; c++) {
+                  var pIdx = comp[c] * 4;
+                  px[pIdx] = px[pIdx + 1] = px[pIdx + 2] = 255;
+                }
+              }
+            }
+            ctx.putImageData(data, 0, 0);
+          } catch (e) { /* segue com o recorte original */ }
+          return canvas;
+        }
+
+        // Nome lido da faixa laranja: ali o texto É o nome do torneio,
+        // então a exigência de sinal é menor que no OCR geral — mas
+        // formato (MTT NLH) e rótulos do lobby não viram título.
+        function nameFromOrangeBandText(text) {
+          var joined = String(text || "").split(/\n+/)
+            .map(function (l) { return l.trim(); }).filter(Boolean).join(" ");
+          // Lixo curto antes do "#" da série não faz parte do nome
+          var hashIdx = joined.indexOf("#");
+          if (hashIdx > 0 && hashIdx <= 4) joined = joined.slice(hashIdx);
+          joined = joined.replace(/^[A-Za-zÀ-ÿ]\s+(?=[A-ZÀ-Þ]{2,4}\s)/, "");
+          var name = cleanTournamentName(joined).replace(/#/g, "").replace(/\s+/g, " ").trim();
+          var norm = normalizeText(name);
+          var letters = (name.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+          if (letters < 2 || name.length < 3 || name.length > 60) return null;
+          if (/^(mtt|nlh|plo|omaha|holdem|poker|lobby)(\s+(mtt|nlh|plo|omaha|holdem))*$/.test(norm)) return null;
+          var junk = false;
+          NAME_JUNK.forEach(function (j) { if (norm.indexOf(j) !== -1) junk = true; });
+          if (junk || /[:;]\d{2}/.test(name)) return null;
+          var general = scoreTournamentName("#" + name, 0, 0);
+          return { name: name, score: 80 + Math.max(0, general), text: joined };
+        }
+
+        function readOrangeBandName(worker, img) {
+          var bands = detectOrangeBands(img);
+          if (!bands.length) return Promise.resolve(null);
+          function restore() {
+            return worker.setParameters({ tessedit_pageseg_mode: "11" }).catch(function () {});
+          }
+          return worker.setParameters({ tessedit_pageseg_mode: "7" }).then(function () {
+            var chain = Promise.resolve(null);
+            bands.forEach(function (band) {
+              chain = chain.then(function (best) {
+                return worker.recognize(orangeBandCanvas(img, band, false)).then(function (res) {
+                  var info = nameFromOrangeBandText(res && res.data && res.data.text);
+                  if (info && (!best || info.score > best.score)) return info;
+                  return best;
+                }).catch(function () { return best; });
+              });
+            });
+            return chain.then(function (best) {
+              if (best) return best;
+              // Texto branco sobre laranja: tenta a maior faixa invertida
+              return worker.recognize(orangeBandCanvas(img, bands[0], true)).then(function (res) {
+                return nameFromOrangeBandText(res && res.data && res.data.text);
+              }).catch(function () { return null; });
+            });
+          }).then(function (best) {
+            return restore().then(function () { return best; });
+          }).catch(function () {
+            return restore().then(function () { return null; });
+          });
+        }
+
+        function recognizePass(worker, img, invert, alarm) {
+          return worker.recognize(preprocess(img, invert)).then(function (res) {
+            var data = (res && res.data) || {};
+            var text = data.text || "";
+            return {
+              text: text,
+              candidates: extractCandidates(text, alarm.capturedAt),
+              nameInfo: extractName(text, data),
+              buyIn: extractBuyIn(text, data)
+            };
+          });
+        }
+
+        // Junta as leituras: nome da faixa laranja manda; sem ela, o melhor
+        // nome do OCR geral. Título final: "<NOME> <buy-in>" em maiúsculas
+        // (ex.: "FS PLUS 5"); sem buy-in lido, só o nome.
+        function mergeReadings(main, other, bandInfo) {
+          var nameInfo = main.nameInfo;
+          if (other && other.nameInfo && (!nameInfo || other.nameInfo.score > nameInfo.score)) {
+            nameInfo = other.nameInfo;
+          }
+          if (bandInfo && bandInfo.name) nameInfo = bandInfo;
+          var buyIn = main.buyIn || (other && other.buyIn) || null;
+          var text = main.text;
+          if (other && other.text && other.text !== main.text) {
+            text += "\n--- segunda leitura ---\n" + other.text;
+          }
+          if (bandInfo && bandInfo.text) text += "\n--- faixa laranja ---\n" + bandInfo.text;
+          if (buyIn) text += "\n--- buy-in lido: " + buyIn.label + " ---";
+          return {
+            text: text,
+            candidates: main.candidates,
+            buyIn: buyIn,
+            nameInfo: nameInfo ? {
+              name: formatTournamentTitle(nameInfo.name, buyIn),
+              score: nameInfo.score
+            } : null
+          };
+        }
+
         function processAlarm(alarm, blob) {
           return loadImage(blob).then(function (loaded) {
             alarm.thumb = loaded.url;
@@ -1179,28 +1671,41 @@
             if (typeof Tesseract === "undefined") throw new Error("ocr-unavailable");
             setProgress(alarm, 0.05, "Preparando a leitura do print…");
             return getWorker(function (m) {
-              if (m.status === "recognizing text") setProgress(alarm, 0.15 + m.progress * 0.8, "Lendo o contador do print…");
+              if (m.status === "recognizing text") setProgress(alarm, 0.15 + m.progress * 0.8, "Lendo o nome na faixa laranja, o buy-in e o contador…");
               else if (m.status && m.status.indexOf("loading") !== -1) setProgress(alarm, 0.1, "Carregando o leitor de prints (só na primeira vez)…");
             }).then(function (worker) {
-              return worker.recognize(preprocess(loaded.img, false)).then(function (res) {
-                var text = (res && res.data && res.data.text) || "";
-                var candidates = extractCandidates(text, alarm.capturedAt);
-                if (candidates.length) return { text: text, candidates: candidates };
-                // Segunda tentativa com imagem invertida (texto claro em fundo escuro)
-                setProgress(alarm, 0.6, "Tentando ler de outro jeito…");
-                return worker.recognize(preprocess(loaded.img, true)).then(function (res2) {
-                  var text2 = (res2 && res2.data && res2.data.text) || "";
-                  var cand2 = extractCandidates(text2, alarm.capturedAt);
-                  return cand2.length ? { text: text2, candidates: cand2 } : { text: text, candidates: [] };
-                });
+              return recognizePass(worker, loaded.img, false, alarm).then(function (first) {
+                setProgress(alarm, 0.55, "Lendo o nome do torneio na faixa laranja…");
+                return readOrangeBandName(worker, loaded.img).catch(function () { return null; })
+                  .then(function (bandInfo) {
+                    var nameWeak = !bandInfo && (!first.nameInfo || first.nameInfo.score < 45);
+                    if (first.candidates.length && !nameWeak) {
+                      return mergeReadings(first, null, bandInfo);
+                    }
+                    // Segunda leitura geral com imagem invertida (texto claro
+                    // em fundo escuro, comum no lobby): tempo, nome e buy-in.
+                    setProgress(alarm, 0.7, "Tentando ler o nome e o tempo de outro jeito…");
+                    return recognizePass(worker, loaded.img, true, alarm).then(function (second) {
+                      var useSecondTime = !first.candidates.length && second.candidates.length;
+                      return useSecondTime
+                        ? mergeReadings(second, first, bandInfo)
+                        : mergeReadings(first, second, bandInfo);
+                    }).catch(function () { return mergeReadings(first, null, bandInfo); });
+                  });
               });
             });
           }).then(function (result) {
             alarm.ocrText = result.text;
             alarm.candidates = result.candidates;
-            var name = extractName(result.text);
-            if (name) { alarm.name = name; alarm.nameFromOcr = true; }
-            else if (/^Lendo print/.test(alarm.name)) alarm.name = "Torneio do " + ownerName(alarm.owner);
+            alarm.buyIn = result.buyIn ? result.buyIn.label : null;
+            // Título do cartão = nome do torneio (faixa laranja) + buy-in
+            if (result.nameInfo && result.nameInfo.name) {
+              alarm.name = result.nameInfo.name;
+              alarm.nameFromOcr = true;
+            } else if (/^Lendo print/.test(alarm.name)) {
+              alarm.name = "Torneio do " + ownerName(alarm.owner);
+              alarm.nameFromOcr = false;
+            }
             if (result.candidates.length) {
               setTimes(alarm, result.candidates[0].sec, alarm.capturedAt);
               if (alarm.status === "active") {
@@ -1209,6 +1714,9 @@
                 toast("⚠ " + alarm.name + " já está dentro dos 5 minutos!");
               } else if (alarm.status === "expired") {
                 toast(alarm.name + ": esse late register já fechou.");
+              }
+              if (isGenericName(alarm)) {
+                toast("Não li o nome do torneio do print — digite no cartão para ele virar o título.");
               }
             } else {
               alarm.sharedStatus = "needs";
@@ -1219,9 +1727,10 @@
             alarm.sharedStatus = "needs";
             if (/^Lendo print/.test(alarm.name)) alarm.name = "Torneio do " + ownerName(alarm.owner);
             refreshStatus(alarm);
-            toast("Não consegui ler esse print — digite o tempo no cartão para ativar o alarme.");
+            toast("Não consegui ler esse print — digite o nome e o tempo no cartão para ativar o alarme.");
           }).then(function () {
-            // Publica o resultado para a sala (se o cartão não foi removido no meio)
+            // Publica o resultado (título incluído) para a sala, se o cartão
+            // não foi removido no meio da leitura
             if (findAlarm(alarm.id) === alarm) { touchAlarm(alarm); publishUpsert(alarm); }
             render(); syncRinging();
           });
@@ -1306,12 +1815,17 @@
           var name = document.getElementById("manualName").value.trim();
           var sec = parseTypedDuration(document.getElementById("manualTime").value);
           var err = document.getElementById("manualError");
+          if (!name) {
+            err.textContent = "Digite o nome do torneio — é ele que aparece no título do cartão para os três.";
+            document.getElementById("manualName").focus();
+            return;
+          }
           if (sec == null || sec <= 0) {
             err.textContent = "Não entendi esse tempo. Use 1:23:45 (h:mm:ss) ou 23:45 (mm:ss).";
             return;
           }
           err.textContent = "";
-          var alarm = addAlarm({ name: name || null, remainingSec: sec, capturedAt: Date.now() });
+          var alarm = addAlarm({ name: name.slice(0, 80), remainingSec: sec, capturedAt: Date.now() });
           document.getElementById("manualName").value = "";
           document.getElementById("manualTime").value = "";
           if (alarm.status === "ringing") toast("⚠ " + alarm.name + " já está dentro dos 5 minutos — alarme tocando agora!");
@@ -1377,7 +1891,8 @@
         }
         function serializeAlarm(a) {
           return {
-            id: a.id, name: a.name, owner: a.owner, capturedAt: a.capturedAt,
+            id: a.id, name: a.name, nameFromOcr: !!a.nameFromOcr,
+            owner: a.owner, capturedAt: a.capturedAt,
             closeAt: a.closeAt, sharedStatus: a.sharedStatus,
             candidates: (a.candidates || []).slice(0, 4).map(function (c) {
               return { sec: c.sec, label: c.label, score: c.score };
@@ -1409,8 +1924,18 @@
           });
         }
 
+        var SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+        function sanitizeCandidates(list) {
+          if (!Array.isArray(list)) return [];
+          return list.slice(0, 4).filter(function (c) {
+            return c && isFinite(c.sec) && c.sec > 0 && c.sec <= 14 * 3600;
+          }).map(function (c) {
+            return { sec: Math.round(c.sec), label: String(c.label || "").slice(0, 40),
+                     score: isFinite(c.score) ? c.score : 0 };
+          });
+        }
         function validRecord(rec) {
-          if (!rec || typeof rec.id !== "string" || !USERS[rec.owner]) return false;
+          if (!rec || typeof rec.id !== "string" || !SAFE_ID.test(rec.id) || !USERS[rec.owner]) return false;
           if (typeof rec.name !== "string" || !rec.name) return false;
           if (["reading", "needs", "ready"].indexOf(rec.sharedStatus) === -1) return false;
           if (rec.closeAt != null && (!isFinite(rec.closeAt) ||
@@ -1430,14 +1955,16 @@
           var existing = findAlarm(rec.id);
           if (!existing) {
             var alarm = {
-              id: rec.id, name: String(rec.name).slice(0, 120), nameFromOcr: false,
+              id: rec.id, name: String(rec.name).slice(0, 120),
+              nameFromOcr: typeof rec.nameFromOcr === "boolean" ? rec.nameFromOcr
+                : !/^Torneio do /.test(rec.name) && !/^Lendo print/.test(rec.name),
               owner: rec.owner, thumb: null, status: "reading",
               sharedStatus: rec.sharedStatus,
               capturedAt: rec.capturedAt || Date.now(),
               closeAt: rec.closeAt || null,
               triggerAt: rec.closeAt ? rec.closeAt - WARN_MS : null,
               remainingSec: null,
-              candidates: Array.isArray(rec.candidates) ? rec.candidates.slice(0, 4) : [],
+              candidates: sanitizeCandidates(rec.candidates),
               ocrText: "", progress: 0, editing: false, rangAt: null,
               snoozeCount: 0, localDone: false,
               version: rec.version || 1, updatedAt: rec.updatedAt || Date.now()
@@ -1459,13 +1986,16 @@
           var recV = rec.version || 1, curV = existing.version || 1;
           if (recV < curV || (recV === curV && (rec.updatedAt || 0) <= (existing.updatedAt || 0))) return null;
           var closeChanged = (rec.closeAt || null) !== existing.closeAt;
+          var nameChanged = String(rec.name) !== existing.name;
           var wasRinging = existing.status === "ringing";
           existing.name = String(rec.name).slice(0, 120);
+          existing.nameFromOcr = typeof rec.nameFromOcr === "boolean" ? rec.nameFromOcr
+            : !/^Torneio do /.test(rec.name) && !/^Lendo print/.test(rec.name);
           existing.owner = rec.owner;
           existing.capturedAt = rec.capturedAt || existing.capturedAt;
           existing.closeAt = rec.closeAt || null;
           existing.sharedStatus = rec.sharedStatus;
-          existing.candidates = Array.isArray(rec.candidates) ? rec.candidates.slice(0, 4) : existing.candidates;
+          existing.candidates = Array.isArray(rec.candidates) ? sanitizeCandidates(rec.candidates) : existing.candidates;
           existing.version = recV;
           existing.updatedAt = rec.updatedAt || Date.now();
           if (closeChanged) {
@@ -1479,12 +2009,15 @@
           if (!silent && closeChanged && byUser && (!currentUser || byUser !== currentUser.id) && existing.closeAt) {
             toast(ownerName(byUser) + " ajustou " + existing.name +
                   " — fecha às " + fmtClockShort(existing.closeAt) + ".");
+          } else if (!silent && nameChanged && byUser && (!currentUser || byUser !== currentUser.id) &&
+                     existing.nameFromOcr) {
+            toast(ownerName(byUser) + " nomeou o torneio: " + existing.name + ".");
           }
           return "changed";
         }
 
         function applyRemoteRemove(msg, silent) {
-          if (!msg || typeof msg.id !== "string") return;
+          if (!msg || typeof msg.id !== "string" || !SAFE_ID.test(msg.id)) return;
           var existing = findAlarm(msg.id);
           if (existing && (existing.version || 1) > (msg.version || 1)) {
             // Edição mais nova que a remoção: o torneio fica e volta para a sala
