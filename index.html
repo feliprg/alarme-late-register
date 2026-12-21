@@ -860,7 +860,7 @@
           <button class="btn small" type="button" id="gradeRefreshBtn">Atualizar grade</button>
         </div>
         <p class="hint" style="color:var(--muted);line-height:1.55;margin:10px 0 0">
-          <b style="color:var(--gold)">MLR</b> toca <b>4 min antes</b> de fechar o late ·
+          <b style="color:var(--gold)">MLR</b> toca <b>no fechamento</b> do late register (horário oficial do MLR) ·
           <b style="color:#5eead4">Early register</b> toca <b>10 min antes</b> do start.
           Um, outro ou os dois — o alarme entra na aba Alarmes, para os três, com a sua cor.
         </p>
@@ -920,7 +920,7 @@
 
         <footer class="panel paste-footer" aria-label="Adicionar alarmes por print">
           <h2>Adicionar por print</h2>
-          <p class="hint">Cole com <kbd>Ctrl</kbd> + <kbd>V</kbd> <b>em qualquer lugar da página</b> — não precisa descer até aqui. Um print por torneio, mostrando a <b>faixa laranja</b>, o <b>buy-in</b>, o <b>GTD</b> e <b>quanto falta</b> para fechar; o alarme toca <b>5 minutos antes</b> e entra na lista dos três, com a sua cor.</p>
+          <p class="hint">Cole com <kbd>Ctrl</kbd> + <kbd>V</kbd> <b>em qualquer lugar da página</b> — não precisa descer até aqui. Um print por torneio, mostrando a <b>faixa laranja</b>, o <b>buy-in</b>, o <b>GTD</b> e <b>quanto falta</b> para fechar; o alarme toca <b>no momento em que o late register fecha</b> e entra na lista dos três, com a sua cor.</p>
 
           <div class="paste-body">
           <div>
@@ -934,7 +934,7 @@
           <details class="manual-details">
             <summary>Sem print? Adicionar na mão</summary>
             <div class="manual">
-            <p>Digite quanto tempo falta para o late register fechar, do jeito que aparece no lobby.</p>
+            <p>Digite quanto tempo falta para o late register fechar (ou para o torneio começar, no Early register), do jeito que aparece no lobby. Late register e MLR tocam no fechamento; Early register, 10 min antes do start.</p>
             <form id="manualForm">
               <div class="field">
                 <label for="manualName">Nome do torneio (título do cartão)</label>
@@ -947,8 +947,8 @@
               <div class="field">
                 <label for="manualKind">Tipo de alarme</label>
                 <select id="manualKind">
-                  <option value="late">Late register — toca 5 min antes de fechar</option>
-                  <option value="mlr">MLR — toca 4 min antes de fechar</option>
+                  <option value="late">Late register — toca no fechamento</option>
+                  <option value="mlr">MLR — toca no fechamento do late register</option>
                   <option value="early">Early register — toca 10 min antes do start</option>
                 </select>
               </div>
@@ -975,15 +975,20 @@
       (function () {
         "use strict";
 
-        var WARN_MS = 5 * 60 * 1000;
+        // MLR e late register tocam no momento exato do fechamento
+        // (warnMin 0); só o Early register avisa antes: 10 min do start.
         var ALARM_KINDS = {
-          late:  { label: "Late register",  warnMin: 5,
-                   targetLabel: "Late register fecha em", targetVerb: "fecha" },
-          mlr:   { label: "MLR",            warnMin: 4,
-                   targetLabel: "MLR fecha em",           targetVerb: "fecha" },
+          late:  { label: "Late register",  warnMin: 0,
+                   targetLabel: "Late register fecha em", targetVerb: "fecha", pastVerb: "fechou" },
+          mlr:   { label: "MLR",            warnMin: 0,
+                   targetLabel: "MLR fecha em",           targetVerb: "fecha", pastVerb: "fechou" },
           early: { label: "Early register", warnMin: 10,
-                   targetLabel: "Torneio começa em",      targetVerb: "começa" }
+                   targetLabel: "Torneio começa em",      targetVerb: "começa", pastVerb: "começou" }
         };
+        // Folga para um cartão que chega a esta tela logo depois do
+        // horário (sincronização da sala) ainda tocar; quem entra na
+        // sala muito depois não recebe toque atrasado.
+        var RING_GRACE_MS = 2 * 60 * 1000;
         function alarmKind(a) {
           return ALARM_KINDS[a && a.kind] ? a.kind : "late";
         }
@@ -1722,8 +1727,11 @@
           try {
             if ("Notification" in window && Notification.permission === "granted") {
               new Notification(kindInfo(alarm).label + " — " + alarm.name, {
-                body: alarm.name + " " + kindInfo(alarm).targetVerb + " às " +
-                  fmtClockShort(alarm.closeAt) + ". Hora de entrar!",
+                body: kindInfo(alarm).warnMin
+                  ? alarm.name + " " + kindInfo(alarm).targetVerb + " às " +
+                    fmtClockShort(alarm.closeAt) + ". Hora de entrar!"
+                  : "Chegou o fechamento do late register de " + alarm.name +
+                    " (às " + fmtClockShort(alarm.closeAt) + "). Hora de entrar!",
                 tag: "late-" + alarm.id
               });
             }
@@ -1752,13 +1760,25 @@
           if (alarm.localDone) alarm.status = "done";
           else if (alarm.sharedStatus === "reading") alarm.status = "reading";
           else if (alarm.sharedStatus === "needs" || !alarm.closeAt) alarm.status = "needs";
-          else if (now >= alarm.closeAt) {
-            // Já estava tocando: continua até parar/adiar. Chegou tarde ou
-            // adiou para depois do fechamento: expira sem tocar atrasado.
-            alarm.status = (alarm.status === "ringing" && !alarm.snoozeCount) ? "ringing" : "expired";
+          else if (alarm.triggerAt && now >= alarm.triggerAt) {
+            // Chegou o horário: MLR/late tocam no fechamento exato
+            // (triggerAt = closeAt) e Early 10 min antes do start.
+            // Tocando, continua até parar/adiar/remover — inclusive
+            // depois do fechamento, e o adiado toca de novo no novo
+            // horário. Só expira sem tocar o cartão que chegou a esta
+            // tela muito depois do horário (entrou na sala tarde);
+            // a folga cobre a sincronização logo após o fechamento e
+            // o print colado antes dele cuja leitura termina depois.
+            var knownAt = alarm.knownAt || alarm.capturedAt || now;
+            if (now < alarm.closeAt || alarm.status === "ringing" ||
+                knownAt <= alarm.triggerAt + RING_GRACE_MS) {
+              alarm.status = "ringing";
+            } else {
+              alarm.status = "expired";
+            }
           }
-          else if (alarm.triggerAt && now >= alarm.triggerAt) alarm.status = "ringing";
-          else alarm.status = "active";
+          else if (alarm.triggerAt) alarm.status = "active";
+          else alarm.status = now >= alarm.closeAt ? "expired" : "active";
           // Tocou: marca a hora. É isso que move o valor do torneio de
           // "não registrado" para "já registrado" no subtotal — e fica
           // marcado mesmo se adiar, marcar feito ou remover o cartão.
@@ -1795,6 +1815,7 @@
             sharedStatus: data.status === "reading" ? "reading" :
               ((data.remainingSec != null || data.targetAt != null) ? "ready" : "needs"),
             capturedAt: data.capturedAt || Date.now(),
+            knownAt: Date.now(),
             closeAt: null, triggerAt: null, remainingSec: null,
             candidates: [], ocrText: "", progress: 0, editing: false, rangAt: null,
             buyIn: data.buyIn || null, gtd: data.gtd || null,
@@ -1841,11 +1862,11 @@
           if (kind === "mlr") {
             return '<div class="kind-banner kind-banner-mlr">' +
               '<span class="kb-title">MLR · MAX LATE REGISTER</span>' +
-              '<span class="kb-sub">toca 4 min antes de fechar o late</span></div>';
+              '<span class="kb-sub">toca no fechamento do late register</span></div>';
           }
           return '<div class="kind-banner kind-banner-late">' +
             '<span class="kb-title">LATE REGISTER</span>' +
-            '<span class="kb-sub">toca 5 min antes de fechar</span></div>';
+            '<span class="kb-sub">toca quando o late register fechar</span></div>';
         }
         function cardHtml(a) {
           var html = '<article class="card ' + a.status + ' kind-' + alarmKind(a) +
@@ -1913,7 +1934,8 @@
             html += '<div class="times">' +
               '<div class="time-box alarm"><div class="t-label">Alarme toca em</div>' +
                 '<div class="t-value" data-count-trigger="' + esc(a.id) + '">--:--</div>' +
-                '<div class="t-sub">às ' + fmtClock(a.triggerAt) + '</div></div>' +
+                '<div class="t-sub">às ' + fmtClock(a.triggerAt) +
+                (kindInfo(a).warnMin ? '' : ' · no fechamento') + '</div></div>' +
               '<div class="time-box"><div class="t-label">' + kindInfo(a).targetLabel + '</div>' +
                 '<div class="t-value" data-count-close="' + esc(a.id) + '">--:--</div>' +
                 '<div class="t-sub">às ' + fmtClock(a.closeAt) + '</div></div>' +
@@ -1921,14 +1943,17 @@
             if (a.status === "ringing") {
               html += '<p class="card-note warn">' + (alarmKind(a) === "early"
                 ? "O torneio começa em menos de 10 minutos — registra cedo agora!"
-                : "Faltam menos de " + kindInfo(a).warnMin + " minutos — entra agora no max late register!") + '</p>' +
+                : "Chegou o horário do fechamento do late register (às " +
+                  fmtClock(a.closeAt) + ") — entra agora!") + '</p>' +
                 '<div class="snooze-row"><span class="snooze-label">Adiar alarme:</span>' +
                 '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="1">1 min</button>' +
                 '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="3">3 min</button>' +
                 '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="5">5 min</button></div>';
             } else if (a.status === "active" && a.snoozeCount) {
               html += '<p class="card-note warn">Adiado só para você — toca de novo às ' + fmtClock(a.triggerAt) +
-                      ' (' + kindInfo(a).label.toLowerCase() + ' ' + kindInfo(a).targetVerb + ' às ' + fmtClock(a.closeAt) + '). Para os outros, segue o horário normal.</p>';
+                      ' (' + kindInfo(a).label.toLowerCase() + ' ' +
+                      (Date.now() >= a.closeAt ? kindInfo(a).pastVerb : kindInfo(a).targetVerb) +
+                      ' às ' + fmtClock(a.closeAt) + '). Para os outros, segue o horário normal.</p>';
             } else if (a.status === "expired") {
               html += '<p class="card-note">' + (alarmKind(a) === "early"
                 ? "Este torneio já começou."
@@ -1963,8 +1988,8 @@
                     'value="' + esc(a.gtd || "") + '" /></div>' +
                 '<div class="field field-wide"><label>Tipo de alarme</label>' +
                   '<select name="kind">' +
-                    '<option value="late"' + (alarmKind(a) === "late" ? " selected" : "") + '>Late register — 5 min antes</option>' +
-                    '<option value="mlr"' + (alarmKind(a) === "mlr" ? " selected" : "") + '>MLR — 4 min antes de fechar</option>' +
+                    '<option value="late"' + (alarmKind(a) === "late" ? " selected" : "") + '>Late register — toca no fechamento</option>' +
+                    '<option value="mlr"' + (alarmKind(a) === "mlr" ? " selected" : "") + '>MLR — toca no fechamento do late register</option>' +
                     '<option value="early"' + (alarmKind(a) === "early" ? " selected" : "") + '>Early register — 10 min antes do start</option>' +
                   '</select></div>' +
               "</div>" +
@@ -2308,13 +2333,13 @@
           alarm.status = "active";
           alarm.snoozeCount = (alarm.snoozeCount || 0) + 1;
           render(); syncRinging();
-          if (alarm.closeAt && alarm.triggerAt >= alarm.closeAt) {
-            toast("Adiado por " + minutes + " min só para você, mas " +
-                  kindInfo(alarm).label.toLowerCase() + " " + kindInfo(alarm).targetVerb + " às " +
-                  fmtClockShort(alarm.closeAt) + " — antes de tocar de novo!");
-          } else {
-            toast("Alarme adiado por " + minutes + " min só para você — toca de novo às " + fmtClock(alarm.triggerAt) + ".");
-          }
+          toast("Alarme adiado por " + minutes + " min só para você — toca de novo às " +
+                fmtClock(alarm.triggerAt) +
+                (alarm.closeAt
+                  ? " (" + kindInfo(alarm).label.toLowerCase() + " " +
+                    (Date.now() >= alarm.closeAt ? kindInfo(alarm).pastVerb : kindInfo(alarm).targetVerb) +
+                    " às " + fmtClockShort(alarm.closeAt) + ")"
+                  : "") + ".");
         }
 
         cardsEl.addEventListener("click", function (ev) {
@@ -2371,7 +2396,7 @@
               setTimes(al, sec, al.capturedAt);
               touchAlarm(al); publishUpsert(al);
               render(); syncRinging();
-              toast("Tempo ajustado: fecha às " + fmtClockShort(al.closeAt) + ", alarme às " + fmtClockShort(al.triggerAt) + ".");
+              toast("Tempo ajustado: " + kindInfo(al).label.toLowerCase() + " " + kindInfo(al).targetVerb + " às " + fmtClockShort(al.closeAt) + ", alarme toca às " + fmtClockShort(al.triggerAt) + ".");
             }
           }
         });
@@ -2408,7 +2433,7 @@
             setTimes(a, sec, Date.now());
             touchAlarm(a); publishUpsert(a);
             render(); syncRinging();
-            if (a.status === "ringing") toast(a.name + " já está dentro dos 5 minutos — alarme tocando agora!");
+            if (a.status === "ringing") toast(a.name + " já está na hora — alarme tocando agora!");
             else toast("Alarme ativo: toca às " + fmtClockShort(a.triggerAt) + " (" + a.name + ").");
           } else if (completeId) {
             var c = findAlarm(completeId);
@@ -2461,10 +2486,12 @@
             if (ALARM_KINDS[editKind]) e.kind = editKind;
             if (sec2 != null && sec2 > 0) setTimes(e, sec2, Date.now());
             else if (e.closeAt) {
+              var editWasRinging = e.status === "ringing";
               e.triggerAt = e.closeAt - warnMsFor(e);
               e.snoozeCount = 0;
               refreshStatus(e);
               if (e.status === "active") e.rangAt = null;
+              if (e.status === "ringing" && !editWasRinging && !isLocallyRemoved(e)) notify(e);
             }
             e.editing = false;
             touchAlarm(e); publishUpsert(e);
@@ -2497,7 +2524,7 @@
             var ct = document.querySelector('[data-count-trigger="' + a.id + '"]');
             var cc = document.querySelector('[data-count-close="' + a.id + '"]');
             if (ct && a.triggerAt) ct.textContent = a.status === "ringing" ? "AGORA" : fmtDur(a.triggerAt - now);
-            if (cc && a.closeAt) cc.textContent = fmtDur(a.closeAt - now);
+            if (cc && a.closeAt) cc.textContent = fmtDur(Math.max(0, a.closeAt - now));
           });
 
           var nextCard = document.getElementById("nextCard");
@@ -2513,11 +2540,12 @@
             document.getElementById("nextLabel").textContent =
               "Tocando agora · " + kindInfo(ringing).label;
             document.getElementById("nextName").textContent = ringing.name;
-            document.getElementById("nextCount").textContent = fmtDur(ringing.closeAt - now);
+            document.getElementById("nextCount").textContent =
+              now >= ringing.closeAt ? "AGORA" : fmtDur(ringing.closeAt - now);
             document.getElementById("nextSub").textContent =
               (alarmKind(ringing) === "early"
                 ? "para o torneio começar (às " + fmtClock(ringing.closeAt) + ") — registra cedo agora!"
-                : "para o late register fechar (às " + fmtClock(ringing.closeAt) + ") — entra agora!") +
+                : "o late register fechou às " + fmtClock(ringing.closeAt) + " — entra agora!") +
               (ringing.gtd ? " · GTD " + ringing.gtd : "") +
               " · adicionado por " + ownerName(ringing.owner);
           } else if (next) {
@@ -2527,8 +2555,10 @@
             document.getElementById("nextName").textContent = next.name;
             document.getElementById("nextCount").textContent = fmtDur(next.triggerAt - now);
             document.getElementById("nextSub").textContent =
-              "toca às " + fmtClock(next.triggerAt) + " · " + kindInfo(next).label.toLowerCase() +
-              " " + kindInfo(next).targetVerb + " às " + fmtClock(next.closeAt) +
+              (kindInfo(next).warnMin
+                ? "toca às " + fmtClock(next.triggerAt) + " · " + kindInfo(next).label.toLowerCase() +
+                  " " + kindInfo(next).targetVerb + " às " + fmtClock(next.closeAt)
+                : "toca no fechamento do late register, às " + fmtClock(next.closeAt)) +
               (next.gtd ? " · GTD " + next.gtd : "") +
               " · adicionado por " + ownerName(next.owner);
           } else {
@@ -2976,7 +3006,7 @@
                     (alarm.gtd ? " · GTD " + alarm.gtd : "") +
                     " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
                 } else if (alarm.status === "ringing") {
-                  toast(alarm.name + " já está dentro dos 5 minutos!");
+                  toast(alarm.name + ": chegou o fechamento do late register — alarme tocando agora!");
                 } else if (alarm.status === "expired") {
                   toast(alarm.name + ": esse late register já fechou.");
                 }
@@ -3169,7 +3199,7 @@
         /* ================= aba: torneios do dia (grade do Suprema) =================
            Grade pública de hoje e amanhã (fuso America/Sao_Paulo). Cada
            torneio tem dois botões independentes:
-           - "MLR": alarme 4 minutos antes de fechar o late register;
+           - "MLR": alarme no fechamento do late register (horário oficial);
            - "Early register": alarme 10 minutos antes do start.
            Dá para marcar um, outro ou os dois. O alarme entra na lista
            compartilhada com título nome+buy-in, garantido, horário-alvo,
@@ -3369,8 +3399,10 @@
             refreshStatus(existing);
             render(); syncRinging();
             pulseAlarmsBadge();
-            toast(label + " de " + existing.name + " remarcado — já está na aba Alarmes, toca às " +
-              fmtBrasilia(existing.triggerAt) + " (Brasília).",
+            toast(label + " de " + existing.name + " remarcado — já está na aba Alarmes, " +
+              (existing.status === "ringing"
+                ? "alarme tocando agora!"
+                : "toca às " + fmtBrasilia(existing.triggerAt) + " (Brasília)."),
               "Ver na aba Alarmes →", function () { showAlarmCard(existing.id); });
             return;
           }
@@ -3380,7 +3412,7 @@
             if (kind === "early" && t.late > Date.now()) {
               toast(gradeTitle(t) + " já começou às " + fmtBrasilia(t.start) +
                 " — Early register é 10 min antes do start, não dá mais. " +
-                "Marca o MLR dele: toca 4 min antes de fechar o late (fecha às " +
+                "Marca o MLR dele: toca no fechamento do late (fecha às " +
                 fmtBrasilia(t.late) + ").");
               var row = btnEl && btnEl.closest ? btnEl.closest(".grade-row") : null;
               var mlrBtn = row ? row.querySelector('[data-grade-kind="mlr"]') : null;
@@ -3414,7 +3446,10 @@
           } else {
             toast(label + " marcado: " + alarm.name +
               (alarm.gtd ? " · GTD " + alarm.gtd : "") +
-              " — já entrou na aba Alarmes, toca às " + fmtBrasilia(alarm.triggerAt) +
+              " — já entrou na aba Alarmes, " +
+              (kind === "mlr"
+                ? "toca no fechamento do late, às " + fmtBrasilia(alarm.triggerAt)
+                : "toca às " + fmtBrasilia(alarm.triggerAt)) +
               " (Brasília), para os três.",
               "Ver na aba Alarmes →", function () { showAlarmCard(alarm.id); });
           }
@@ -3449,7 +3484,11 @@
               ? "Desmarcar " + info.label + " só para você"
               : passed
                 ? info.label + " não dá mais neste torneio — toque para saber o porquê"
-                : "Marcar " + info.label + " — alarme " + info.warnMin + " min antes, para os três") + '">' +
+                : "Marcar " + info.label + " — " +
+                  (info.warnMin
+                    ? "alarme " + info.warnMin + " min antes do start"
+                    : "alarme no fechamento do late register") +
+                  ", para os três") + '">' +
             '<span>' + info.label + '<span class="sub">' + sub + "</span>" +
             (by ? '<span class="sub">' + by + "</span>" : "") + "</span>" +
             '<span class="check" aria-hidden="true">✓</span></button>';
@@ -3708,9 +3747,10 @@
               owner: rec.owner, thumb: null, status: "reading",
               sharedStatus: rec.sharedStatus,
               capturedAt: rec.capturedAt || Date.now(),
+              knownAt: Date.now(),
               closeAt: rec.closeAt || null,
               triggerAt: rec.closeAt
-                ? rec.closeAt - (ALARM_KINDS[rec.kind] ? ALARM_KINDS[rec.kind].warnMin : 5) * 60000
+                ? rec.closeAt - (ALARM_KINDS[rec.kind] ? ALARM_KINDS[rec.kind].warnMin : 0) * 60000
                 : null,
               remainingSec: null,
               candidates: sanitizeCandidates(rec.candidates),
@@ -3728,7 +3768,9 @@
             if (!silent) {
               if (alarm.sharedStatus === "ready" && alarm.closeAt) {
                 toast(ownerName(alarm.owner) + " adicionou " + alarm.name +
-                      " — alarme às " + fmtClockShort(alarm.triggerAt) + ".");
+                      (alarm.status === "ringing"
+                        ? " — alarme tocando agora!"
+                        : " — alarme às " + fmtClockShort(alarm.triggerAt) + "."));
               } else if (alarm.sharedStatus === "needs") {
                 toast(ownerName(alarm.owner) + " adicionou um torneio sem tempo lido — confira o cartão.");
               }
@@ -3739,6 +3781,8 @@
           var recV = rec.version || 1, curV = existing.version || 1;
           if (recV < curV || (recV === curV && (rec.updatedAt || 0) <= (existing.updatedAt || 0))) return null;
           var closeChanged = (rec.closeAt || null) !== existing.closeAt;
+          var kindChanged = ("kind" in rec) &&
+            (ALARM_KINDS[rec.kind] ? rec.kind : "late") !== alarmKind(existing);
           var nameChanged = String(rec.name) !== existing.name;
           var wasRinging = existing.status === "ringing";
           existing.name = String(rec.name).slice(0, 120);
@@ -3765,8 +3809,13 @@
             existing.snoozeCount = 0;
             existing.localDone = false;
             existing.rangAt = null;
+          } else if (kindChanged && existing.closeAt) {
+            // Tipo novo (ex.: Early -> MLR) muda o horário do toque
+            existing.triggerAt = existing.closeAt - warnMsFor(existing);
+            existing.snoozeCount = 0;
           }
           refreshStatus(existing);
+          if (kindChanged && !closeChanged && existing.status === "active") existing.rangAt = null;
           // Editar um torneio que você removeu só para si não o traz de
           // volta: ele só reaparece se for adicionado de novo.
           if (existing.localRemoved) return null;
