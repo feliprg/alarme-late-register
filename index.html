@@ -101,7 +101,7 @@
       @media (prefers-reduced-motion: reduce) { .next-card.ringing, .card.ringing { animation: none; } }
 
       /* ---------- topo em uma linha: sala + presença à esquerda,
-         som/notificação discretos no canto direito ---------- */
+         som discreto no canto direito ---------- */
       .top-line {
         display: flex; flex-wrap: wrap; align-items: center;
         gap: 7px 14px; min-width: 0;
@@ -925,10 +925,9 @@
           <span class="room-status" id="roomStatus">Sala compartilhada: <b>conectando…</b></span>
           <span class="presence" id="presence"></span>
           <div class="toolbar">
-            <button class="btn primary small" id="soundBtn" type="button">Ativar som do alarme</button>
+            <button class="btn primary small" id="soundBtn" type="button" title="Arma o som do alarme. Com o som ativo, o alarme toca mesmo com outra aba do Chrome em foco — a aba do alarme só precisa ficar aberta.">Ativar som do alarme</button>
             <button class="btn small" id="testBtn" type="button">Testar som</button>
-            <button class="btn small" id="notifyBtn" type="button" title="Notificação no Windows quando o alarme tocar, com botões Já entrei / Silenciar / +5 min (e +1/+3/+10 se couberem) quando o navegador suporta. A aba precisa ficar aberta.">Permitir notificação</button>
-            <span class="pill" id="soundStatus">ative para o alarme tocar</span>
+            <span class="pill" id="soundStatus">som arma ao entrar</span>
           </div>
         </div>
         <div class="room-bar" aria-live="polite">
@@ -938,7 +937,7 @@
             <div class="subtotal-row st-registered"><span class="st-label"><span class="st-dot"></span>Já registrado</span><b>R$ 0</b></div>
             <span class="subtotal-detail">Tocou → já registrado; remover depois não muda o total, remover antes de tocar tira da conta · Plus 2x/conta · contas multiplicam</span>
           </div>
-          <span class="room-note"><b>Suprema vale para os três; Ignition e CoinPoker, só Felipe e Tiago</b> (Rafa não vê nem ouve). Remover, adiar e silenciar, só para você. Mantenha a aba aberta — se os 3 fecharem, a lista some.</span>
+          <span class="room-note"><b>Suprema vale para os três; Ignition e CoinPoker, só Felipe e Tiago</b> (Rafa não vê nem ouve). Remover, adiar e silenciar, só para você. Mantenha a aba aberta — pode ficar em segundo plano, com o som ativo o alarme toca em outra aba também. Se os 3 fecharem, a lista some.</span>
         </div>
       </header>
 
@@ -1303,6 +1302,8 @@
         var ocrWorker = null;
         var audioCtx = null;
         var soundOn = false;
+        var keepAlive = null; // tom inaudível que mantém a aba "tocando áudio"
+        var scheduledBeeps = {}; // alarmId -> { triggerAt, until, nodes }
         var ringTimer = null;
         var titleTimer = null;
         var baseTitle = document.title;
@@ -2232,16 +2233,65 @@
           return !!(info && info.name && info.remainingSec != null);
         }
 
-        /* ================= som / notificação ================= */
+        /* ================= som do alarme =================
+           Sem notificação do sistema e sem service worker: removidos
+           a pedido do Felipe (29/12), depois que o alarme parou de
+           tocar com outra aba do Chrome em foco. Na auditoria, a
+           notificação em si não segurava o som (era um caminho
+           paralelo, com try/catch), mas o ponto frágil era este: o
+           som só armava no clique em "Ativar som" e desarmava a cada
+           recarregamento — justamente o que a versão nova exigiu — e
+           contexto de áudio sem gesto fica suspenso e mudo. Somado a
+           isso, aba oculta e silenciosa sofre throttling agressivo
+           de timers no Chrome (acorda 1x por minuto depois de uns
+           minutos) e pode ser congelada/descartada pela economia de
+           memória. Proteções, sem depender de aba visível/focada:
+           1) o som arma sozinho ao entrar com a senha e em qualquer
+              clique/tecla na página;
+           2) um tom contínuo inaudível mantém a aba "tocando áudio"
+              para o Chrome, que assim não congela nem descarta a
+              aba oculta e não aplica o throttling agressivo;
+           3) os bipes de cada alarme são agendados adiantado no
+              relógio do áudio, que anda em tempo real mesmo com a
+              aba oculta — o toque não espera o timer da página.
+              Adiar/silenciar/remover/editar cancela o agendado
+              (reconciliação em syncRinging).
+           A aba precisa ficar aberta; pode ficar em segundo plano. */
+        function startKeepAlive() {
+          if (!audioCtx || keepAlive) return;
+          try {
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = 30; // grave demais para ouvir
+            gain.gain.value = 0.0015; // e baixo demais para ouvir
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start();
+            keepAlive = { osc: osc, gain: gain };
+          } catch (e) {}
+        }
         function ensureAudio() {
           try {
+            if (audioCtx && audioCtx.state === "running" && keepAlive) {
+              if (!soundOn) { soundOn = true; updateSoundStatus(); }
+              return true;
+            }
             if (!audioCtx) {
               var AC = window.AudioContext || window.webkitAudioContext;
               if (!AC) return false;
               audioCtx = new AC();
+              audioCtx.onstatechange = function () {
+                soundOn = audioCtx.state === "running";
+                if (soundOn) { startKeepAlive(); reconcileScheduledBeeps(); }
+                updateSoundStatus();
+              };
             }
-            if (audioCtx.state === "suspended") audioCtx.resume();
-            soundOn = audioCtx.state === "running" || audioCtx.state === "interrupted";
+            if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+              var resumed = audioCtx.resume();
+              if (resumed && resumed.catch) resumed.catch(function () {});
+            }
+            soundOn = audioCtx.state === "running";
+            if (soundOn) startKeepAlive();
             updateSoundStatus();
             return true;
           } catch (e) { return false; }
@@ -2249,38 +2299,108 @@
         function updateSoundStatus() {
           var el = document.getElementById("soundStatus");
           var btn = document.getElementById("soundBtn");
+          if (!el || !btn) return;
           if (soundOn) {
-            el.innerHTML = "toca nesta aba";
+            el.textContent = "som ativo — toca em outra aba também";
             btn.textContent = "Som ativado";
             btn.classList.add("is-on");
           } else {
-            el.textContent = "ative para o alarme tocar";
+            el.textContent = "clique em Ativar som";
             btn.textContent = "Ativar som do alarme";
             btn.classList.remove("is-on");
           }
         }
-        function beep(freq, start, dur) {
-          if (!audioCtx) return;
-          var t = audioCtx.currentTime + start;
+        function beepAt(freq, when, dur, nodes) {
           var osc = audioCtx.createOscillator();
           var gain = audioCtx.createGain();
           osc.type = "sine";
           osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(0.5, when + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
           osc.connect(gain).connect(audioCtx.destination);
-          osc.start(t); osc.stop(t + dur + 0.05);
+          osc.start(when); osc.stop(when + dur + 0.05);
+          if (nodes) nodes.push(osc);
+        }
+        function beep(freq, start, dur) {
+          if (!audioCtx) return;
+          beepAt(freq, audioCtx.currentTime + start, dur, null);
         }
         function ringPattern() {
           ensureAudio();
           beep(880, 0, 0.28); beep(880, 0.38, 0.28); beep(1174, 0.76, 0.45);
         }
+        function cancelScheduledBeeps(id) {
+          var scheduled = scheduledBeeps[id];
+          if (!scheduled) return;
+          delete scheduledBeeps[id];
+          scheduled.nodes.forEach(function (node) {
+            try { node.stop(); } catch (e) {}
+            try { node.disconnect(); } catch (e) {}
+          });
+        }
+        // Agenda os bipes no relógio do áudio para o horário exato do
+        // alarme, repetindo por ~2 min. Depois disso o timer da
+        // página assume (ele acorda no máximo ~1 min atrasado).
+        function scheduleBeeps(alarm) {
+          if (!audioCtx || audioCtx.state !== "running" || !alarm.triggerAt) return;
+          var existing = scheduledBeeps[alarm.id];
+          if (existing && existing.triggerAt === alarm.triggerAt) return;
+          cancelScheduledBeeps(alarm.id);
+          var delay = (alarm.triggerAt - Date.now()) / 1000;
+          if (delay < 0 || delay > 12 * 3600) return;
+          var nodes = [];
+          var startAt = audioCtx.currentTime + delay;
+          for (var i = 0; i < 50; i++) {
+            var t = startAt + i * 2.4;
+            beepAt(880, t, 0.28, nodes);
+            beepAt(880, t + 0.38, 0.28, nodes);
+            beepAt(1174, t + 0.76, 0.45, nodes);
+          }
+          scheduledBeeps[alarm.id] = {
+            triggerAt: alarm.triggerAt,
+            until: alarm.triggerAt + 50 * 2400,
+            nodes: nodes
+          };
+        }
+        // Mantém o agendado coerente com a lista: alarme ativo e
+        // visível para você agenda; silenciado/adiado/removido/
+        // feito/expirado cancela; tocando mantém até acabar a janela.
+        function reconcileScheduledBeeps() {
+          alarms.forEach(function (a) {
+            var shouldSchedule = a.status === "active" && a.triggerAt &&
+              a.triggerAt > Date.now() && !isLocallyRemoved(a) && canSeeAlarm(a);
+            if (shouldSchedule) scheduleBeeps(a);
+            else if (scheduledBeeps[a.id] &&
+                     !(a.status === "ringing" &&
+                       scheduledBeeps[a.id].triggerAt === a.triggerAt)) {
+              cancelScheduledBeeps(a.id);
+            }
+          });
+          Object.keys(scheduledBeeps).forEach(function (id) {
+            if (!findAlarm(id)) cancelScheduledBeeps(id);
+          });
+        }
         function anyRinging() { return visibleAlarms().some(function (a) { return a.status === "ringing"; }); }
+        // Tocando mas já coberto pelos bipes agendados: o timer não
+        // toca por cima (evita eco); quando a janela agendada acaba,
+        // ele volta a tocar a cada 2,4s até silenciar/adiar/remover.
+        function anyRingingNeedsPattern() {
+          var now = Date.now();
+          return visibleAlarms().some(function (a) {
+            if (a.status !== "ringing") return false;
+            var scheduled = scheduledBeeps[a.id];
+            return !(scheduled && scheduled.triggerAt === a.triggerAt &&
+                     scheduled.until > now);
+          });
+        }
         function syncRinging() {
+          reconcileScheduledBeeps();
           if (anyRinging() && !ringTimer) {
-            ringPattern();
-            ringTimer = setInterval(ringPattern, 2400);
+            if (anyRingingNeedsPattern()) ringPattern();
+            ringTimer = setInterval(function () {
+              if (anyRingingNeedsPattern()) ringPattern();
+            }, 2400);
             var flip = false;
             titleTimer = setInterval(function () {
               flip = !flip;
@@ -2292,109 +2412,22 @@
             document.title = baseTitle;
           }
         }
-        /* Notificação do sistema (Windows) com botões de ação quando o
-           navegador suporta, na prioridade Já entrei / Silenciar /
-           +5 / +1 / +3 / +10 min, agindo só naquele alarme e só para
-           esta pessoa (a ação volta do service worker para esta página
-           aberta). O service worker é o arquivo sw.js, ao lado deste
-           index.html e na mesma origem — navegador real rejeita
-           service worker por data: URL ou de outra origem, então ele
-           precisa ser publicado junto com a página. Sem suporte, sem
-           permissão ou sem o sw.js, o fallback garantido é o som + os
-           botões na página (silenciar / +10 min). A aba precisa ficar
-           aberta: nada aqui promete alarme com a aba fechada. */
-        var swRegistration = null;
-        var swRegistering = null;
-        function registerNotificationSW() {
-          if (swRegistration) return Promise.resolve(swRegistration);
-          if (swRegistering) return swRegistering;
-          if (!("serviceWorker" in navigator)) return Promise.resolve(null);
-          try {
-            swRegistering = navigator.serviceWorker
-              .register("sw.js")
-              .then(function (reg) { swRegistration = reg; return reg; })
-              .catch(function () { return null; });
-          } catch (e) {
-            return Promise.resolve(null);
+        /* Limpeza única da versão com notificação: sem registrar
+           nada novo, desregistra o service worker que tiver ficado
+           instalado neste endereço, para ele não controlar mais a
+           página. O disparo do alarme não depende disso. */
+        try {
+          if ("serviceWorker" in navigator &&
+              navigator.serviceWorker.getRegistrations) {
+            var ownScope = location.origin +
+              location.pathname.replace(/[^/]*$/, "");
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              regs.forEach(function (reg) {
+                if (reg.scope === ownScope) reg.unregister();
+              });
+            }).catch(function () {});
           }
-          return swRegistering;
-        }
-        if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.addEventListener("message", function (ev) {
-            var msg = ev.data || {};
-            if (msg.type !== "alarm-notification-action" || !msg.alarmId) return;
-            var alarm = findAlarm(msg.alarmId);
-            if (!alarm || isLocallyRemoved(alarm) || !canSeeAlarm(alarm)) return;
-            if (msg.action === "silence") {
-              if (alarm.status === "ringing") silenceAlarm(alarm);
-            } else if (msg.action === "done") {
-              if (alarm.status === "ringing" || alarm.status === "silenced") {
-                alarm.localDone = true;
-                alarm.status = "done";
-                closeAlarmNotification(alarm);
-                render(); syncRinging();
-                toast("Marcado como feito só para você — valor em já registrado, total mantido.");
-              }
-            } else if (/^snooze(1|3|5|10)$/.test(msg.action)) {
-              if (alarm.status === "ringing" || alarm.status === "silenced") {
-                snoozeAlarm(alarm, +msg.action.replace("snooze", ""));
-              }
-            }
-          });
-        }
-        function closeAlarmNotification(alarm) {
-          if (!alarm || !swRegistration || !swRegistration.getNotifications) return;
-          try {
-            swRegistration.getNotifications({ tag: "late-" + alarm.id })
-              .then(function (list) {
-                list.forEach(function (n) { n.close(); });
-              }).catch(function () {});
-          } catch (e) {}
-        }
-        function notify(alarm) {
-          try {
-            if (!("Notification" in window) || Notification.permission !== "granted") return;
-            var title = (!isSuprema(alarm) ? siteLabel(alarm) + " · " : "") +
-              kindInfo(alarm).label + " — " + alarm.name;
-            var body = kindInfo(alarm).warnMin
-              ? alarm.name + " " + kindInfo(alarm).targetVerb + " às " +
-                fmtClockShort(alarm.closeAt) + ". Hora de entrar!"
-              : "Chegou o fechamento do late register de " + alarm.name +
-                " (às " + fmtClockShort(alarm.closeAt) + "). Hora de entrar!";
-            var tag = "late-" + alarm.id;
-            registerNotificationSW().then(function (reg) {
-              if (reg && reg.showNotification) {
-                // O máximo de botões que a plataforma aceitar, na ordem
-                // de prioridade do Felipe: Já entrei, Silenciar, +5 min,
-                // depois +1/+3/+10 se couberem (no Windows costumam
-                // caber só 2). O conjunto completo fica sempre na página.
-                var allActions = [
-                  { action: "done", title: "Já entrei" },
-                  { action: "silence", title: "Silenciar este alarme" },
-                  { action: "snooze5", title: "+5 min" },
-                  { action: "snooze1", title: "+1 min" },
-                  { action: "snooze3", title: "+3 min" },
-                  { action: "snooze10", title: "+10 min" }
-                ];
-                var maxActions = ("maxActions" in Notification && Notification.maxActions > 0)
-                  ? Notification.maxActions : 2;
-                return reg.showNotification(title, {
-                  body: body,
-                  tag: tag,
-                  renotify: true,
-                  requireInteraction: true,
-                  data: { alarmId: alarm.id },
-                  actions: allActions.slice(0, maxActions)
-                });
-              }
-              throw new Error("sem service worker");
-            }).catch(function () {
-              // Fallback: notificação comum, sem botões — som e página
-              // continuam sendo o caminho garantido.
-              try { new Notification(title, { body: body, tag: tag }); } catch (e) {}
-            });
-          } catch (e) { /* sem notificação, o som e a tela avisam */ }
-        }
+        } catch (e) {}
         function requestWakeLock() {
           try {
             if ("wakeLock" in navigator && !wakeLock) {
@@ -2406,10 +2439,23 @@
           } catch (e) {}
         }
         document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "visible" && visibleAlarms().some(function (a) { return a.status === "active"; })) {
+          if (document.visibilityState !== "visible") return;
+          ensureAudio();
+          if (visibleAlarms().some(function (a) { return a.status === "active"; })) {
             requestWakeLock();
           }
+          if (unlocked) tick(false);
         });
+        window.addEventListener("focus", function () { ensureAudio(); });
+        // Qualquer gesto na página rearma o som: se o contexto tiver
+        // sido suspenso, o próximo clique/tecla destrava sem precisar
+        // lembrar do botão.
+        document.addEventListener("pointerdown", function () {
+          if (unlocked) ensureAudio();
+        }, true);
+        document.addEventListener("keydown", function () {
+          if (unlocked) ensureAudio();
+        }, true);
 
         /* ================= alarmes ================= */
         // Status local: derivado do estado compartilhado + adiar/feito/
@@ -2458,7 +2504,6 @@
           return alarm.status;
         }
         function setTimes(alarm, remainingSec, capturedAt) {
-          var wasRinging = alarm.status === "ringing";
           alarm.closeAt = capturedAt + remainingSec * 1000;
           alarm.triggerAt = alarm.closeAt - warnMsFor(alarm);
           alarm.remainingSec = remainingSec;
@@ -2470,9 +2515,8 @@
           // Horário corrigido para o futuro: ainda não tocou de verdade,
           // então o valor volta para "não registrado".
           if (alarm.status === "active") alarm.rangAt = null;
-          if (alarm.status === "ringing" && !wasRinging && !isLocallyRemoved(alarm)) {
+          if (alarm.status === "ringing" && !isLocallyRemoved(alarm)) {
             alarm.rangAt = Date.now();
-            notify(alarm);
           }
         }
         function addAlarm(data) {
@@ -3098,7 +3142,6 @@
           if (!alarm || alarm.status !== "ringing") return;
           alarm.localSilenced = true;
           alarm.status = "silenced";
-          closeAlarmNotification(alarm);
           var othersRinging = visibleAlarms().some(function (a) {
             return a !== alarm && a.status === "ringing";
           });
@@ -3116,7 +3159,6 @@
           alarm.triggerAt = Date.now() + minutes * 60 * 1000;
           alarm.localSilenced = false;
           alarm.status = "active";
-          closeAlarmNotification(alarm);
           alarm.snoozeCount = (alarm.snoozeCount || 0) + 1;
           render(); syncRinging();
           toast("Alarme adiado por " + minutes + " min só para você — toca de novo às " +
@@ -3166,7 +3208,7 @@
             silenceAlarm(findAlarm(id));
           } else if ((id = idOf("data-done"))) {
             var d = findAlarm(id);
-            if (d) { d.localDone = true; d.status = "done"; closeAlarmNotification(d); }
+            if (d) { d.localDone = true; d.status = "done"; }
             render(); syncRinging();
             toast(d && !isSuprema(d)
               ? "Marcado como feito só para você. Para os outros ele continua."
@@ -3283,13 +3325,11 @@
             if (ALARM_KINDS[editKind]) e.kind = editKind;
             if (sec2 != null && sec2 > 0) setTimes(e, sec2, Date.now());
             else if (e.closeAt) {
-              var editWasRinging = e.status === "ringing";
               e.triggerAt = e.closeAt - warnMsFor(e);
               e.snoozeCount = 0;
               e.localSilenced = false;
               refreshStatus(e);
               if (e.status === "active") e.rangAt = null;
-              if (e.status === "ringing" && !editWasRinging && !isLocallyRemoved(e)) notify(e);
             }
             e.editing = false;
             touchAlarm(e); publishUpsert(e);
@@ -3312,7 +3352,7 @@
             refreshStatus(a);
             if (a.status !== prev) {
               changed = true;
-              if (a.status === "ringing") { a.rangAt = now; notify(a); }
+              if (a.status === "ringing") { a.rangAt = now; }
               if (a.status === "expired" && prev === "active") {
                 toast(a.name + ": o late register fechou às " + fmtClockShort(a.closeAt) + ".");
               }
@@ -4588,33 +4628,13 @@
         updateCoinPreview();
 
         document.getElementById("soundBtn").addEventListener("click", function () {
-          if (ensureAudio()) { ringPattern(); toast("Som ativado. É esse o toque do alarme."); }
+          if (ensureAudio()) { ringPattern(); toast("Som ativado. É esse o toque do alarme — toca mesmo em outra aba."); }
           else toast("Este navegador não liberou o som. Tente clicar de novo.");
         });
         document.getElementById("testBtn").addEventListener("click", function () {
           ensureAudio();
           ringPattern();
         });
-        var notifyBtn = document.getElementById("notifyBtn");
-        function updateNotifyBtn() {
-          if (!("Notification" in window)) { notifyBtn.textContent = "Notificação não suportada aqui"; notifyBtn.disabled = true; return; }
-          if (Notification.permission === "granted") { notifyBtn.textContent = "✓ Notificação permitida"; notifyBtn.disabled = true; }
-          else if (Notification.permission === "denied") { notifyBtn.textContent = "Notificação bloqueada no navegador"; notifyBtn.disabled = true; }
-        }
-        notifyBtn.addEventListener("click", function () {
-          if (!("Notification" in window)) return;
-          Notification.requestPermission().then(function () {
-            updateNotifyBtn();
-            if (Notification.permission === "granted") {
-              registerNotificationSW();
-              toast("Notificação permitida — com a aba aberta, o alarme também avisa no Windows, com botões para silenciar ou +5 min quando o navegador suporta.");
-            }
-          });
-        });
-        updateNotifyBtn();
-        if ("Notification" in window && Notification.permission === "granted") {
-          registerNotificationSW();
-        }
         updateSoundStatus();
 
         document.getElementById("lightbox").addEventListener("click", function () {
@@ -4632,7 +4652,7 @@
         document.getElementById("nextDoneBtn").addEventListener("click", function () {
           var a = ringingId != null ? findAlarm(ringingId) : null;
           if (a) {
-            a.localDone = true; a.status = "done"; closeAlarmNotification(a); render(); syncRinging();
+            a.localDone = true; a.status = "done"; render(); syncRinging();
             toast(!isSuprema(a)
               ? "Marcado como feito só para você. Para os outros ele continua."
               : "Marcado como feito só para você — valor em já registrado, total mantido. Para os outros ele continua.");
@@ -5268,7 +5288,7 @@
             alarms.push(alarm);
             refreshStatus(alarm);
             if (alarm.localRemoved) return null;
-            if (alarm.status === "ringing") { alarm.rangAt = Date.now(); notify(alarm); }
+            if (alarm.status === "ringing") { alarm.rangAt = Date.now(); }
             if (!silent) {
               if (alarm.sharedStatus === "ready" && alarm.closeAt) {
                 toast(ownerName(alarm.owner) + " adicionou " +
@@ -5289,7 +5309,6 @@
           var kindChanged = ("kind" in rec) &&
             (ALARM_KINDS[rec.kind] ? rec.kind : "late") !== alarmKind(existing);
           var nameChanged = String(rec.name) !== existing.name;
-          var wasRinging = existing.status === "ringing";
           existing.name = String(rec.name).slice(0, 120);
           existing.nameFromOcr = typeof rec.nameFromOcr === "boolean" ? rec.nameFromOcr
             : !/^Torneio do /.test(rec.name) && !/^Lendo print/.test(rec.name);
@@ -5334,7 +5353,7 @@
           // Editar um torneio que você removeu só para si não o traz de
           // volta: ele só reaparece se for adicionado de novo.
           if (existing.localRemoved) return null;
-          if (existing.status === "ringing" && !wasRinging) { existing.rangAt = Date.now(); notify(existing); }
+          if (existing.status === "ringing") { existing.rangAt = Date.now(); }
           if (!silent && closeChanged && byUser && (!currentUser || byUser !== currentUser.id) && existing.closeAt) {
             toast(ownerName(byUser) + " ajustou " + existing.name +
                   " — fecha às " + fmtClockShort(existing.closeAt) + ".");
@@ -5559,6 +5578,9 @@
           main.removeAttribute("aria-hidden");
           main.removeAttribute("inert");
           document.getElementById("gatePassword").value = "";
+          // O gesto de entrar já arma o som: não precisa lembrar de
+          // clicar em "Ativar som" depois de recarregar a página.
+          ensureAudio();
           render();
           updatePresence();
           connectRoom();
