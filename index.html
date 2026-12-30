@@ -101,7 +101,7 @@
       @media (prefers-reduced-motion: reduce) { .next-card.ringing, .card.ringing { animation: none; } }
 
       /* ---------- topo em uma linha: sala + presença à esquerda,
-         som discreto no canto direito ---------- */
+         som/notificação discretos no canto direito ---------- */
       .top-line {
         display: flex; flex-wrap: wrap; align-items: center;
         gap: 7px 14px; min-width: 0;
@@ -242,17 +242,6 @@
         box-shadow: 0 10px 24px rgba(0,0,0,.35);
       }
       .card.ringing { border-color: var(--red-solid); background: linear-gradient(180deg, #451510, #2c0f0b); animation: pulse 1s ease-in-out infinite; }
-      /* Silenciado só para você: para de pulsar e de tocar, mas o cartão
-         fica visível (âmbar) para dar +10 min, já entrei ou remover. */
-      .card.silenced { border-color: rgba(232, 179, 75, .55); background: linear-gradient(180deg, #2a2110, #1a1509); }
-      .card.site-ignition:not(.ringing):not(.silenced) { border-color: rgba(220, 38, 38, .55); }
-      .card.site-coinpoker:not(.ringing):not(.silenced) { border-color: rgba(167, 139, 250, .6); }
-      .site-chip {
-        display: inline-flex; align-items: center; gap: 6px;
-        background: linear-gradient(92deg, #dc2626, #991b1b); color: #fff;
-        border-radius: 999px; padding: 4px 13px; font-size: .79rem; font-weight: 800;
-      }
-      .site-chip-coinpoker { background: linear-gradient(92deg, #8b5cf6, #5b21b6); }
       .card.done, .card.expired { opacity: .55; }
       .card-main { min-width: 0; max-width: 100%; display: flex; flex-direction: column; flex: 1; }
       .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -283,7 +272,6 @@
       }
       .status.active { color: var(--ok); border-color: rgba(74, 222, 128, .55); background: rgba(74, 222, 128, .08); }
       .status.ringing { color: #fff; background: var(--red-solid); border-color: var(--red-solid); }
-      .status.silenced { color: var(--amber); border-color: rgba(232,179,75,.6); background: var(--amber-bg); }
       .status.needs { color: var(--amber); border-color: rgba(232,179,75,.6); background: var(--amber-bg); }
       .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; }
       .gtd-chip {
@@ -458,13 +446,6 @@
       .snooze-label { font-weight: 800; font-size: .91rem; }
       .btn.snooze { background: var(--amber-bg); border-color: var(--gold-2); color: var(--amber); min-width: 76px; justify-content: center; }
       .btn.snooze:hover { background: var(--gold); color: var(--gold-ink); }
-      /* +10 min em dourado cheio: é o adiamento longo, o que se procura
-         com o alarme tocando e a mesa chamando. */
-      .btn.snooze-plus {
-        background: linear-gradient(180deg, var(--gold), var(--gold-2));
-        border-color: var(--gold-2); color: var(--gold-ink);
-      }
-      .btn.snooze-plus:hover { filter: brightness(1.07); background: linear-gradient(180deg, var(--gold), var(--gold-2)); }
       .next-actions { display: none; flex-wrap: wrap; gap: 8px; margin-top: 10px; flex-basis: 100%; position: relative; z-index: 1; }
       .next-actions.show { display: flex; }
       .next-actions .snooze-label { color: var(--felt-ink); align-self: center; }
@@ -475,11 +456,6 @@
       }
       .next-btn:hover { background: rgba(255,255,255,.28); }
       .next-btn.stop { background: #fff; color: #7a1610; border-color: #fff; }
-      .next-btn.plus {
-        background: linear-gradient(180deg, var(--gold), var(--gold-2));
-        border-color: var(--gold-2); color: var(--gold-ink);
-      }
-      .next-btn.plus:hover { filter: brightness(1.07); background: linear-gradient(180deg, var(--gold), var(--gold-2)); }
 
       /* ---------- sala compartilhada / cores por usuário ---------- */
       .owner-felipe { --owner: var(--u-felipe); }
@@ -624,20 +600,6 @@
       .kind-banner-late {
         background: var(--panel-3); color: var(--muted);
         border: 1px solid var(--line);
-      }
-      /* Ignition: vermelho/preto da casa, impossível confundir com o
-         dourado do MLR e o verde-água do Early do Suprema. */
-      .kind-banner-ignition {
-        background: linear-gradient(92deg, #dc2626, #7f1d1d 78%);
-        color: #fff;
-        box-shadow: 0 8px 22px rgba(220, 38, 38, .3);
-      }
-      /* CoinPoker: violeta, distinto do vermelho da Ignition e do
-         dourado/verde-água do Suprema. */
-      .kind-banner-coinpoker {
-        background: linear-gradient(92deg, #8b5cf6, #4c1d95 80%);
-        color: #fff;
-        box-shadow: 0 8px 22px rgba(139, 92, 246, .3);
       }
       .kind-banner-late .kb-title { font-size: .98rem; }
       .card.kind-early { border-color: rgba(45, 212, 191, .55); }
@@ -809,65 +771,6 @@
       .grade-error .btn { margin-top: 16px; }
       .grade-loading { display: flex; align-items: center; gap: 13px; margin-top: 22px; color: var(--muted); font-weight: 700; }
 
-      /* ---------- aba Ignition Poker ---------- */
-      .ignition-panel { margin-top: 22px; }
-      .ign-form-panel {
-        border: 1px solid rgba(220, 38, 38, .45); border-radius: 14px;
-        background: linear-gradient(180deg, rgba(127, 29, 29, .16), var(--panel));
-        padding: 16px;
-      }
-      .ign-form-panel h3 { margin: 0 0 4px; font-size: 1.02rem; font-weight: 800; }
-      .ign-form-panel .hint { margin: 0 0 14px; color: var(--muted); font-size: .88rem; line-height: 1.55; }
-      .ign-pending {
-        display: none; margin: 0 0 12px; padding: 9px 13px; border-radius: 11px;
-        background: rgba(220, 38, 38, .14); border: 1px solid rgba(220, 38, 38, .5);
-        font-size: .88rem; font-weight: 700; line-height: 1.5;
-      }
-      .ign-pending.show { display: block; }
-      .ign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-      .ign-grid .field-wide { grid-column: 1 / -1; }
-      .ign-ask label { color: var(--amber); font-size: .9rem; }
-      .ign-ask input { border-color: var(--gold-2); font-size: 1.05rem; font-weight: 800; }
-      .level-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; }
-      .level-chips button {
-        border: 1px solid var(--line); background: var(--panel-3); color: var(--ink);
-        border-radius: 999px; padding: 4px 13px; min-height: 34px; font-weight: 800;
-        font-family: "IBM Plex Mono", monospace; font-size: .85rem;
-      }
-      .level-chips button:hover { border-color: var(--gold); }
-      .level-chips button.on { background: linear-gradient(180deg, var(--gold), var(--gold-2)); color: var(--gold-ink); border-color: var(--gold-2); }
-      .ign-preview {
-        border: 1.5px dashed rgba(232, 179, 75, .55); border-radius: 12px;
-        padding: 11px 14px; margin: 2px 0 12px; line-height: 1.55;
-        color: var(--muted); font-size: .92rem; background: rgba(0,0,0,.22);
-      }
-      .ign-preview b { color: #ffd97a; font-family: "IBM Plex Mono", monospace; font-size: 1.08rem; }
-      .ign-preview.warn { border-color: rgba(255,122,110,.65); color: var(--red); }
-      .ign-preview.warn b { color: var(--red); }
-      .ign-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-      .ign-actions .btn.primary { flex: 1 1 220px; justify-content: center; }
-      .ign-status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 700; font-size: .92rem; }
-      .ign-status .spinner { display: none; }
-      .ign-status.busy .spinner { display: block; }
-      /* CoinPoker reusa o formulário de confirmação, em violeta. */
-      .coin-form-panel {
-        border-color: rgba(167, 139, 250, .5);
-        background: linear-gradient(180deg, rgba(76, 29, 149, .22), var(--panel));
-      }
-      .coin-pending {
-        background: rgba(139, 92, 246, .14);
-        border-color: rgba(167, 139, 250, .55);
-      }
-      @media (max-width: 540px) {
-        .ign-grid { grid-template-columns: 1fr; }
-        .tabs { gap: 3px; padding: 4px; }
-        .tab-btn {
-          flex: 1 1 0; min-width: 0; justify-content: center; text-align: center;
-          font-size: .8rem; padding: 8px 3px; gap: 4px; line-height: 1.18;
-        }
-        .tab-badge { font-size: .7rem; padding: 0 6px; }
-      }
-
       @media (max-width: 1020px) {
         .grade-list, .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
@@ -925,9 +828,10 @@
           <span class="room-status" id="roomStatus">Sala compartilhada: <b>conectando…</b></span>
           <span class="presence" id="presence"></span>
           <div class="toolbar">
-            <button class="btn primary small" id="soundBtn" type="button" title="Arma o som do alarme. Com o som ativo, o alarme toca mesmo com outra aba do Chrome em foco — a aba do alarme só precisa ficar aberta.">Ativar som do alarme</button>
+            <button class="btn primary small" id="soundBtn" type="button">Ativar som do alarme</button>
             <button class="btn small" id="testBtn" type="button">Testar som</button>
-            <span class="pill" id="soundStatus">som arma ao entrar</span>
+            <button class="btn small" id="notifyBtn" type="button">Permitir notificação</button>
+            <span class="pill" id="soundStatus">ative para o alarme tocar</span>
           </div>
         </div>
         <div class="room-bar" aria-live="polite">
@@ -937,7 +841,7 @@
             <div class="subtotal-row st-registered"><span class="st-label"><span class="st-dot"></span>Já registrado</span><b>R$ 0</b></div>
             <span class="subtotal-detail">Tocou → já registrado; remover depois não muda o total, remover antes de tocar tira da conta · Plus 2x/conta · contas multiplicam</span>
           </div>
-          <span class="room-note"><b>Suprema vale para os três; Ignition e CoinPoker, só Felipe e Tiago</b> (Rafa não vê nem ouve). Remover, adiar e silenciar, só para você. Mantenha a aba aberta — pode ficar em segundo plano, com o som ativo o alarme toca em outra aba também. Se os 3 fecharem, a lista some.</span>
+          <span class="room-note"><b>Adicionar vale para todos;</b> remover e adiar, só para você. Mantenha a aba aberta — se os 3 fecharem, a lista some.</span>
         </div>
       </header>
 
@@ -947,12 +851,6 @@
         <button class="tab-btn" type="button" role="tab" aria-selected="false"
                 id="tabBtnAlarms" data-tab="alarms">Alarmes
           <span class="tab-badge" id="alarmsBadge" hidden>0</span></button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false"
-                id="tabBtnIgnition" data-tab="ignition">Ignition Poker
-          <span class="tab-badge" id="ignitionBadge" hidden>0</span></button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false"
-                id="tabBtnCoin" data-tab="coinpoker">CoinPoker
-          <span class="tab-badge" id="coinBadge" hidden>0</span></button>
       </nav>
 
       <section class="grade tab-panel" id="tabGrade" role="tabpanel" aria-label="Torneios do dia">
@@ -999,16 +897,11 @@
         </div>
         <div class="next-count" id="nextCount">--:--:--</div>
         <div class="next-actions" id="nextActions">
-          <button class="next-btn stop" type="button" id="nextSilenceBtn"
-                  title="Para o som só deste alarme, só para você — os outros alarmes e os outros dois continuam">Silenciar este alarme</button>
-          <button class="next-btn" type="button" id="nextDoneBtn"
-                  title="Marca como feito só para você">Já entrei</button>
+          <button class="next-btn stop" type="button" id="nextDoneBtn">Já entrei — parar</button>
           <span class="snooze-label">Adiar:</span>
-          <button class="next-btn" type="button" data-next-snooze="1">+1 min</button>
-          <button class="next-btn" type="button" data-next-snooze="3">+3 min</button>
-          <button class="next-btn" type="button" data-next-snooze="5">+5 min</button>
-          <button class="next-btn plus" type="button" data-next-snooze="10"
-                  title="Silencia agora e toca de novo daqui a 10 minutos, só para você">+10 min</button>
+          <button class="next-btn" type="button" data-next-snooze="1">1 min</button>
+          <button class="next-btn" type="button" data-next-snooze="3">3 min</button>
+          <button class="next-btn" type="button" data-next-snooze="5">5 min</button>
         </div>
       </div>
       <div class="grid">
@@ -1073,170 +966,6 @@
 
       </div>
       </div>
-
-      <section class="ignition-panel tab-panel" id="tabIgnition" role="tabpanel" aria-label="Ignition Poker" hidden>
-        <div class="grade-head">
-          <h2>Ignition Poker</h2>
-          <span class="ign-status" id="ignitionStatus"><span class="spinner"></span><span id="ignitionStatusText">Cole o print da janela do torneio da Ignition aqui.</span></span>
-        </div>
-        <p class="hint" style="color:var(--muted);line-height:1.55;margin:10px 0 0">
-          O print da Ignition não traz o fechamento pronto: ele mostra <b style="color:var(--ink)">quando o torneio começou</b> e
-          <b style="color:var(--ink)">até qual nível de blind</b> o late register fica aberto. A página lê nome, GTD, buy-in, início e nível limite,
-          <b style="color:var(--amber)">pergunta quanto dura cada nível</b> e calcula o <b style="color:var(--ink)">MLR</b> — fecha no início do nível limite, contando os breaks de 5 min às :55 — para você conferir antes de criar o alarme.
-          Não há grade automática da Ignition aqui — a grade completa fica só no lobby dela, então é print ou manual.
-        </p>
-
-        <div class="paste-body" style="margin-top:16px">
-          <div>
-            <label class="dropzone" id="dropzoneIgnition" for="fileInputIgnition" tabindex="0" role="button" aria-label="Selecionar imagens de torneios da Ignition">
-              <div class="big">Cole a imagem da Ignition com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
-              <div class="small">com esta aba aberta, colar/arrastar cria alarme da Ignition — ou clique para escolher o arquivo. Uma imagem por torneio, mostrando o bloco “Tournament started” e “Late registration … blind level”.</div>
-            </label>
-            <input type="file" id="fileInputIgnition" accept="image/*" multiple hidden />
-            <p class="hint" style="color:var(--muted);line-height:1.55;margin:12px 2px 0;font-size:.88rem">
-              O alarme confirmado vale <b style="color:var(--ink)">só para Felipe e Tiago</b> (Rafa não vê nem ouve), identificado como <b style="color:#fca5a5">Ignition Poker</b>, e também aparece na aba Alarmes dos dois.
-              Como o buy-in é em dólar, ele fica <b style="color:var(--ink)">fora do subtotal em reais</b> do Suprema.
-            </p>
-          </div>
-
-          <form class="ign-form-panel" id="ignitionForm">
-            <h3>Confirmar o alarme da Ignition</h3>
-            <p class="hint">Confira o que foi lido do print — tudo editável, inclusive o horário final do MLR. Fórmula: o registro fecha no <b>início do nível limite</b> — início + (nível − 1) × duração + breaks de 5 min às :55 no caminho. Sem print, ou se a leitura falhar, preencha na mão aqui mesmo.</p>
-            <p class="ign-pending" id="ignPending"></p>
-            <div class="ign-grid">
-              <div class="field field-wide">
-                <label for="ignName">Nome do torneio</label>
-                <input id="ignName" type="text" placeholder="Ex.: $1,000 GTD Deepstack" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="ignBuyIn">Buy-in total ($) — opcional</label>
-                <input id="ignBuyIn" class="mono-input" type="text" inputmode="decimal" placeholder="Ex.: 10" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="ignGtd">Garantido (GTD) — opcional</label>
-                <input id="ignGtd" class="mono-input" type="text" placeholder="Ex.: 1k" autocomplete="off" />
-              </div>
-              <div class="field field-wide">
-                <label for="ignStart">Início do torneio (Tournament started)</label>
-                <input id="ignStart" class="mono-input" type="datetime-local" />
-              </div>
-              <div class="field">
-                <label for="ignLevel">Late register até o nível</label>
-                <input id="ignLevel" class="mono-input" type="number" min="1" max="60" step="1" inputmode="numeric" placeholder="Ex.: 15" />
-              </div>
-              <div class="field ign-ask">
-                <label for="ignLevelMin">Quanto dura cada nível? (min)</label>
-                <input id="ignLevelMin" class="mono-input" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="Ex.: 12" />
-              </div>
-            </div>
-            <div class="level-chips" id="ignLevelChips" aria-label="Durações comuns de nível">
-              <button type="button" data-level-min="8">8 min</button>
-              <button type="button" data-level-min="10">10 min</button>
-              <button type="button" data-level-min="12">12 min</button>
-              <button type="button" data-level-min="15">15 min</button>
-              <button type="button" data-level-min="20">20 min</button>
-            </div>
-            <div class="field">
-              <label for="ignMlrAt">Horário final do MLR — calculado, mas editável</label>
-              <input id="ignMlrAt" class="mono-input" type="datetime-local" />
-            </div>
-            <div class="ign-preview" id="ignPreview">Preencha início, nível limite e duração do nível para ver o MLR calculado.</div>
-            <div class="form-error" id="ignError" role="alert"></div>
-            <div class="ign-actions">
-              <button class="btn primary" type="submit" id="ignConfirmBtn">Criar alarme no MLR calculado</button>
-              <button class="btn" type="button" id="ignDiscardBtn" hidden>Descartar</button>
-            </div>
-          </form>
-        </div>
-
-        <section aria-label="Alarmes da Ignition" style="margin-top:24px">
-          <div class="list-head">
-            <h2>Alarmes da Ignition</h2>
-            <span class="list-meta" id="ignitionListMeta">Nenhum torneio da Ignition na lista</span>
-          </div>
-          <div class="cards" id="ignitionCards"></div>
-          <div class="empty" id="ignitionEmpty">
-            <div class="big">Nenhum alarme da Ignition ainda</div>
-            Cole o print da janela do torneio com <kbd>Ctrl</kbd> + <kbd>V</kbd> nesta aba, responda a duração do nível e confirme o MLR calculado — ele aparece aqui e na aba Alarmes, para Felipe e Tiago.
-          </div>
-        </section>
-      </section>
-
-      <section class="ignition-panel tab-panel" id="tabCoin" role="tabpanel" aria-label="CoinPoker" hidden>
-        <div class="grade-head">
-          <h2>CoinPoker</h2>
-          <span class="ign-status" id="coinStatus"><span class="spinner"></span><span id="coinStatusText">Cole o print do torneio/lobby da CoinPoker aqui.</span></span>
-        </div>
-        <p class="hint" style="color:var(--muted);line-height:1.55;margin:10px 0 0">
-          Cole o print do torneio da CoinPoker nesta aba: a página lê <b style="color:var(--ink)">nome, buy-in, prêmio/GTD e o “Registro tardio Xm”</b>,
-          calcula o fechamento e cria o alarme para <b style="color:var(--amber)">5 minutos antes</b> dele — se já faltarem 5 minutos ou menos, toca na hora ao confirmar.
-          Tudo editável antes de confirmar. Não há grade automática da CoinPoker aqui: é print ou manual.
-        </p>
-
-        <div class="paste-body" style="margin-top:16px">
-          <div>
-            <label class="dropzone" id="dropzoneCoin" for="fileInputCoin" tabindex="0" role="button" aria-label="Selecionar imagens de torneios da CoinPoker">
-              <div class="big">Cole a imagem da CoinPoker com <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
-              <div class="small">com esta aba aberta, colar/arrastar cria alarme da CoinPoker — ou clique para escolher o arquivo. Uma imagem por torneio, mostrando nome, buy-in/GTD e o tempo de late register.</div>
-            </label>
-            <input type="file" id="fileInputCoin" accept="image/*" multiple hidden />
-            <p class="hint" style="color:var(--muted);line-height:1.55;margin:12px 2px 0;font-size:.88rem">
-              O alarme confirmado vale <b style="color:var(--ink)">só para Felipe e Tiago</b> (Rafa não vê nem ouve), identificado como <b style="color:#c4b5fd">CoinPoker</b>, e também aparece na aba Alarmes dos dois.
-              Ele fica <b style="color:var(--ink)">fora do subtotal em reais</b> do Suprema.
-            </p>
-          </div>
-
-          <form class="ign-form-panel coin-form-panel" id="coinForm">
-            <h3>Confirmar o alarme da CoinPoker</h3>
-            <p class="hint">Confira o que foi lido do print — tudo editável. Sem print, ou se a leitura falhar, preencha na mão: nome e tempo restante (ou direto o horário do alarme).</p>
-            <p class="ign-pending coin-pending" id="coinPending"></p>
-            <div class="ign-grid">
-              <div class="field field-wide">
-                <label for="coinName">Nome do torneio</label>
-                <input id="coinName" type="text" placeholder="Ex.: Sunday Special" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="coinBuyIn">Buy-in (valor) — opcional</label>
-                <input id="coinBuyIn" class="mono-input" type="text" inputmode="decimal" placeholder="Ex.: 11" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="coinGtd">Garantido (GTD) — opcional</label>
-                <input id="coinGtd" class="mono-input" type="text" placeholder="Ex.: 10k" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="coinRemaining">Registro tardio — tempo restante</label>
-                <input id="coinRemaining" class="mono-input" type="text" inputmode="numeric" placeholder="Ex.: 2m, 35m ou 1:23:45" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="coinCloseAt">Fechamento do registro tardio</label>
-                <input id="coinCloseAt" class="mono-input" type="datetime-local" />
-              </div>
-              <div class="field field-wide">
-                <label for="coinAlarmAt">Horário do alarme (5 min antes) — editável</label>
-                <input id="coinAlarmAt" class="mono-input" type="datetime-local" />
-              </div>
-            </div>
-            <div class="ign-preview" id="coinPreview">Informe o tempo restante do registro tardio para calcular o fechamento e o alarme 5 min antes.</div>
-            <div class="form-error" id="coinError" role="alert"></div>
-            <div class="ign-actions">
-              <button class="btn primary" type="submit" id="coinConfirmBtn">Criar alarme da CoinPoker</button>
-              <button class="btn" type="button" id="coinDiscardBtn" hidden>Descartar</button>
-            </div>
-          </form>
-        </div>
-
-        <section aria-label="Alarmes da CoinPoker" style="margin-top:24px">
-          <div class="list-head">
-            <h2>Alarmes da CoinPoker</h2>
-            <span class="list-meta" id="coinListMeta">Nenhum torneio da CoinPoker na lista</span>
-          </div>
-          <div class="cards" id="coinCards"></div>
-          <div class="empty" id="coinEmpty">
-            <div class="big">Nenhum alarme da CoinPoker ainda</div>
-            Cole o print do torneio com <kbd>Ctrl</kbd> + <kbd>V</kbd> nesta aba, confira o horário e confirme — ele aparece aqui e na aba Alarmes, para Felipe e Tiago.
-          </div>
-        </section>
-      </section>
     </main>
 
     <div class="toast" id="toast" role="status"></div>
@@ -1254,12 +983,7 @@
           mlr:   { label: "MLR",            warnMin: 0,
                    targetLabel: "MLR fecha em",           targetVerb: "fecha", pastVerb: "fechou" },
           early: { label: "Early register", warnMin: 10,
-                   targetLabel: "Torneio começa em",      targetVerb: "começa", pastVerb: "começou" },
-          // CoinPoker: o print mostra "Registro tardio Xm"; o alarme
-          // avisa 5 min antes do fechamento (se já faltarem 5 ou menos,
-          // toca na hora).
-          coin:  { label: "Registro tardio · aviso 5 min antes", warnMin: 5,
-                   targetLabel: "Registro tardio fecha em", targetVerb: "fecha", pastVerb: "fechou" }
+                   targetLabel: "Torneio começa em",      targetVerb: "começa", pastVerb: "começou" }
         };
         // Folga para um cartão que chega a esta tela logo depois do
         // horário (sincronização da sala) ainda tocar; quem entra na
@@ -1270,31 +994,6 @@
         }
         function kindInfo(a) { return ALARM_KINDS[alarmKind(a)]; }
         function warnMsFor(a) { return kindInfo(a).warnMin * 60 * 1000; }
-        // Casa do torneio: Suprema (grade/print/manual de sempre),
-        // Ignition (aba própria, print + cálculo do MLR) ou CoinPoker
-        // (aba própria, print + horário editável). Cartão antigo sem o
-        // campo é Suprema.
-        function alarmSite(a) {
-          return a && (a.site === "ignition" || a.site === "coinpoker") ? a.site : "suprema";
-        }
-        function isIgnition(a) { return alarmSite(a) === "ignition"; }
-        function isCoinPoker(a) { return alarmSite(a) === "coinpoker"; }
-        function isSuprema(a) { return alarmSite(a) === "suprema"; }
-        function siteLabel(a) {
-          return isIgnition(a) ? "Ignition Poker" : isCoinPoker(a) ? "CoinPoker" : "Suprema";
-        }
-        // Audiência do alarme: Suprema para os três; Ignition e
-        // CoinPoker só para Felipe e Tiago — Rafael não vê, não ouve e
-        // não entra no subtotal dele (que já é só Suprema mesmo).
-        function alarmAudience(a) {
-          return isSuprema(a) ? ["felipe", "rafa", "tiago"] : ["felipe", "tiago"];
-        }
-        function canSeeAlarm(a) {
-          return !currentUser || alarmAudience(a).indexOf(currentUser.id) !== -1;
-        }
-        function audienceLabel(a) {
-          return isSuprema(a) ? "os três" : "Felipe e Tiago";
-        }
         var alarms = [];
         var seq = 0;
         var ocrQueue = [];
@@ -1302,8 +1001,6 @@
         var ocrWorker = null;
         var audioCtx = null;
         var soundOn = false;
-        var keepAlive = null; // tom inaudível que mantém a aba "tocando áudio"
-        var scheduledBeeps = {}; // alarmId -> { triggerAt, until, nodes }
         var ringTimer = null;
         var titleTimer = null;
         var baseTitle = document.title;
@@ -1352,8 +1049,6 @@
         var roomStarted = false;
 
         var cardsEl = document.getElementById("cards");
-        var ignitionCardsEl = document.getElementById("ignitionCards");
-        var coinCardsEl = document.getElementById("coinCards");
         var emptyEl = document.getElementById("emptyState");
         var listMetaEl = document.getElementById("listMeta");
         var toastEl = document.getElementById("toast");
@@ -1415,9 +1110,7 @@
         function ownerName(id) { return (USERS[id] && USERS[id].name) || "Alguém"; }
         // Alarmes que valem para o usuário atual (removidos só para ele ficam fora).
         function visibleAlarms() {
-          return alarms.filter(function (a) {
-            return canSeeAlarm(a) && !a.localRemoved && !localRemovedIds[a.id];
-          });
+          return alarms.filter(function (a) { return !a.localRemoved && !localRemovedIds[a.id]; });
         }
         function isLocallyRemoved(a) { return !!(a && (a.localRemoved || localRemovedIds[a.id])); }
         function normalizeText(s) {
@@ -1534,12 +1227,8 @@
           "gold", "diamond", "platinum", "masters", "open", "classic", "express", "sprint", "flash",
           "storm", "king", "queen", "ace", "shark", "relampago", "noturno", "semanal", "aniversario",
           "beneficente", "solidario", "classificatorio", "seletivo", "gratuito", "vip", "lendas",
-          "campeoes", "estrelas", "diamante", "ouro", "warm", "battie", "bounly",
-          "monster", "micro", "mini", "qualifier", "deepstack", "freezeout", "turbo"];
-        var NAME_JUNK = ["late register", "late registration", "registro tardio", "inscricao", "blind", "stack medio",
-          "guaranteed prize pool", "prize pool", "good luck", "tourney info", "tournament started",
-          "re-entry", "re-entries", "next level", "next break", "places paid", "main lobby",
-          "view table", "ignition poker", "tournament in progress", "cost of re-entry",
+          "campeoes", "estrelas", "diamante", "ouro", "warm", "battie", "bounly"];
+        var NAME_JUNK = ["late register", "registro tardio", "inscricao", "blind", "stack medio",
           "jogadores", "restantes", "premiacao", "premio garantido", "buy-in", "buy in", "posicao",
           "fichas", "entradas", "entries", "inicio:", "duracao", "intervalo", "proximo nivel",
           "nivel atual", "fecha em", "encerra em", "tempo restante", "restam", "classificacao",
@@ -1974,324 +1663,16 @@
           return formatTournamentTitle(title, buyIn);
         }
 
-        /* ---------- print da Ignition ----------
-           A janela do torneio da Ignition não traz o fechamento do late
-           register pronto. Ela traz o início ("Tournament started:
-           12/29/26 13:30") e até qual nível ele fica aberto ("Late
-           registration is available till the 15th blind level"), além de
-           nome/GTD e buy-in partido ("Buy-In: $9.10 + $0.90" = $10).
-           Com início + nível limite, falta a duração de cada nível —
-           quem informa é o Felipe, no formulário de confirmação, e o
-           MLR sai de início + nível × duração. */
-        function parseIgnitionStart(text, capturedAt) {
-          var raw = String(text || "");
-          var m = raw.match(/started\s*:?\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-          if (m) {
-            var mo = +m[1], day = +m[2], year = +m[3];
-            if (mo > 12 && day <= 12) { var tmp = mo; mo = day; day = tmp; }
-            if (year < 100) year += 2000;
-            var hh = +m[4], mm = +m[5];
-            if (m[6]) {
-              var pm = /pm/i.test(m[6]);
-              if (pm && hh < 12) hh += 12;
-              if (!pm && hh === 12) hh = 0;
-            }
-            if (mo >= 1 && mo <= 12 && day >= 1 && day <= 31 && hh < 24 && mm < 60) {
-              var d = new Date(year, mo - 1, day, hh, mm, 0, 0);
-              if (isFinite(d.getTime())) return d.getTime();
-            }
-          }
-          // Sem a data legível, "(Running: 2 hours 4 minutes)" ancora o
-          // início no momento do print. Editável no formulário.
-          var r = raw.match(/running\s*:?\s*(?:(\d{1,2})\s*hours?)?\s*(?:(\d{1,3})\s*minutes?)?/i);
-          if (r && (r[1] || r[2])) {
-            return (capturedAt || Date.now()) -
-              ((+(r[1] || 0)) * 3600 + (+(r[2] || 0)) * 60) * 1000;
-          }
-          return null;
-        }
-        function parseIgnitionLevel(text) {
-          var raw = String(text || "")
-            .replace(/(\d)S(th|st|nd|rd)\b/gi, "$15$2")
-            .replace(/\bti11\b/gi, "till");
-          var m = raw.match(/late\s+registration[^0-9]{0,50}?(\d{1,2})\s*(?:st|nd|rd|th)?\s*(?:blind\s*)?level/i) ||
-                  raw.match(/(?:till|until)\s+the\s+(\d{1,2})(?:st|nd|rd|th)?\b/i) ||
-                  raw.match(/late\s+registration\s*:?\s*(\d{1,2})\s*levels?\b/i);
-          if (!m) return null;
-          var level = +m[1];
-          return level >= 1 && level <= 60 ? level : null;
-        }
-        function extractIgnitionBuyIn(text, fallback) {
-          // Buy-in partido "$9.10 + $0.90" (também aparece no custo de
-          // re-entry, mesmo valor). A primeira ocorrência no print pode
-          // vir mutilada ("$910.+ $090"), então procura o padrão partido
-          // bem formado em qualquer lugar antes de aceitar o genérico.
-          var m = String(text || "").match(
-            /\$\s*(\d+[.,]\d{2})\s*\+\s*\$\s*(\d+[.,]\d{2})/) ||
-            String(text || "").match(
-            /buy\s*-?\s*in\s*:?\s*\$?\s*(\d+(?:[.,]\d{1,2})?)\s*\+\s*\$?\s*(\d+(?:[.,]\d{1,2})?)/i);
-          if (m) {
-            var total = Math.round((parseFloat(m[1].replace(",", ".")) +
-                                    parseFloat(m[2].replace(",", "."))) * 100) / 100;
-            if (isFinite(total) && total > 0) {
-              return { value: total, label: formatBuyIn(total), via: "ignition-soma" };
-            }
-          }
-          return fallback || null;
-        }
-        function extractIgnitionGtd(text, fallback) {
-          var m = String(text || "").match(/\$\s*([\d][\d.,]*)\s*(k)?\s+guaranteed/i);
-          if (m) {
-            var label = parseGtdLabel(m[1].replace(/\s+/g, "") + (m[2] || ""));
-            if (label) return { label: label, via: "ignition-guaranteed" };
-          }
-          return fallback || null;
-        }
-        function cleanIgnitionName(name) {
-          return cleanTournamentName(name)
-            .replace(/^#\d{5,}\s*,?\s*/, "")
-            .replace(/\s*,\s*$/, "")
-            .trim();
-        }
-        // Junta uma leitura (passada do OCR) nos campos da Ignition.
-        function ignitionInfoFromPass(pass, capturedAt) {
-          var name = pass && pass.nameInfo ? cleanIgnitionName(pass.nameInfo.name) : "";
-          return {
-            name: name || null,
-            nameScore: pass && pass.nameInfo ? pass.nameInfo.score : 0,
-            buyIn: extractIgnitionBuyIn(pass && pass.text, pass && pass.buyIn),
-            gtd: extractIgnitionGtd(pass && pass.text, pass && pass.gtd),
-            startAt: parseIgnitionStart(pass && pass.text, capturedAt),
-            level: parseIgnitionLevel(pass && pass.text),
-            text: (pass && pass.text) || ""
-          };
-        }
-        function mergeIgnitionInfo(a, b) {
-          if (!a) return b;
-          if (!b) return a;
-          var nameInfo = (b.name && (!a.name || b.nameScore > a.nameScore)) ? b : a;
-          return {
-            name: nameInfo.name, nameScore: nameInfo.nameScore,
-            buyIn: a.buyIn || b.buyIn,
-            gtd: a.gtd || b.gtd,
-            startAt: a.startAt || b.startAt,
-            level: a.level || b.level,
-            text: a.text + (b.text && b.text !== a.text ? "\n--- segunda leitura ---\n" + b.text : "")
-          };
-        }
-        function ignitionInfoComplete(info) {
-          return !!(info && info.name && info.buyIn && info.startAt && info.level);
-        }
-        // MLR da Ignition/Bodog (calibrado pelo Felipe): o registro
-        // tardio fecha no INÍCIO do nível limite, não no fim dele:
-        //   MLR = início + (nível limite − 1) × duração do nível
-        //         + breaks de 5 min que caem no caminho.
-        // Os breaks são sincronizados: 5 min a partir dos :55 de cada
-        // hora do relógio. Exemplo: início 13:30, nível 15, 12 min →
-        // 13:30 + 14×12 + 3 breaks (13:55, 14:55, 15:55) = 16:33.
-        function ignitionMlrCalc(startAt, level, levelMin) {
-          if (!startAt || !level || !levelMin) return null;
-          var base = startAt + (level - 1) * levelMin * 60 * 1000;
-          var mlrAt = base, breaks = 0;
-          for (var i = 0; i < 12; i++) {
-            breaks = 0;
-            var d = new Date(startAt);
-            d.setMinutes(55, 0, 0);
-            if (d.getTime() <= startAt) d.setHours(d.getHours() + 1);
-            while (d.getTime() < mlrAt) {
-              breaks += 1;
-              d.setHours(d.getHours() + 1);
-            }
-            var next = base + breaks * 5 * 60 * 1000;
-            if (next === mlrAt) break;
-            mlrAt = next;
-          }
-          return { mlrAt: mlrAt, breaks: breaks };
-        }
-        function ignitionFormulaText(startAt, level, levelMin, breaks) {
-          return "início " + fmtClockShort(startAt) + " + " + (level - 1) +
-                 " níveis × " + levelMin + " min" +
-                 (breaks ? " + " + breaks + (breaks === 1 ? " break" : " breaks") + " × 5 min" : "") +
-                 " (fecha no início do nível " + level + ")";
-        }
-
-        /* ---------- print da CoinPoker ----------
-           Linha do lobby: "Registro tardio 2m", ícone PKO, "₮11 Mini
-           CoinHunter PKO", buy-in 11, 1133 jogadores, troféu "₮11,330".
-           Regra: avisar 5 min antes do fim do registro tardio; se já
-           faltarem 5 ou menos, toca na hora. O ₮ (USDT) costuma sair do
-           OCR como T, 7 ou some — a leitura tolera as três formas e tudo
-           continua editável no formulário. */
-        function parseCoinRemainingSec(text) {
-          var raw = String(text || "");
-          var m = raw.match(/registro\s+tardio\s*:?\s*(\d{1,3})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?/i) ||
-                  raw.match(/late\s+registration\s*:?\s*(\d{1,3})\s*:\s*(\d{2})(?:\s*:\s*(\d{2}))?/i);
-          if (m) {
-            return m[3] != null
-              ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3])
-              : (+m[1]) * 60 + (+m[2]);
-          }
-          // "Registro tardio 2m" ou, como o OCR às vezes entrega a linha
-          // invertida, "2m / Registro tardio". O (?![A-Za-z]) evita o
-          // "11 Mini" virar 11 minutos.
-          m = raw.match(/registro\s+tardio\s*:?\s*(?:(\d{1,2})\s*h\s*)?(\d{1,3})\s*(?:m|min)(?![A-Za-zÀ-ÿ])/i) ||
-              raw.match(/late\s+registration\s*:?\s*(?:(\d{1,2})\s*h\s*)?(\d{1,3})\s*(?:m|min)(?![A-Za-zÀ-ÿ])/i) ||
-              raw.match(/(\d{1,3})\s*(?:m|min)(?![A-Za-zÀ-ÿ])\s*[\n\r]+\s*registro\s+tardio/i) ||
-              raw.match(/registro\s+tardio[^0-9]{0,12}(\d{1,3})\s*(?:m|min)(?![A-Za-zÀ-ÿ])/i);
-          if (m) {
-            return m.length > 2 && m[2] != null && /registro|late/i.test(m[0]) &&
-                   m[0].search(/\d/) > m[0].toLowerCase().search(/registro|late/)
-              ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60
-              : (+m[1]) * 60;
-          }
-          return null;
-        }
-        // Valores com símbolo de moeda no print: o menor é o buy-in
-        // (₮11 no nome e no ícone), o maior é prêmio/GTD (₮11,330).
-        function coinCurrencyAmounts(text) {
-          var raw = String(text || "");
-          var amounts = [], m;
-          function parseAmount(s) {
-            // 11,330 / 11.330 são milhares; 9,10 é decimal.
-            if (/^\d{1,3}[.,]\d{3}$/.test(s)) return parseFloat(s.replace(/[.,]/g, ""));
-            return parseFloat(s.replace(/\.(?=\d{3}\b)/g, "").replace(",", "."));
-          }
-          // O ₮ também sai do OCR como "#" ("#11 Mini...", "#11330").
-          var re = /(?:₮|USDT|\$|#)\s*([\d][\d.,]*)/gi;
-          while ((m = re.exec(raw))) {
-            var v = parseAmount(m[1]);
-            if (isFinite(v) && v > 0) amounts.push(v);
-          }
-          if (!amounts.length) {
-            // ₮ lido como T grudado no número: "T11 Mini...", "T11,330"
-            re = /\bT\s?([\d][\d.,]*)/g;
-            while ((m = re.exec(raw))) {
-              var v2 = parseAmount(m[1]);
-              if (isFinite(v2) && v2 > 0) amounts.push(v2);
-            }
-          }
-          return amounts;
-        }
-        function cleanCoinName(name) {
-          var s = cleanTournamentName(name)
-            .replace(/registro\s+tardio\s*:?\s*\d+\s*(?:m|min)?/gi, " ")
-            .replace(/late\s+registration\s*:?\s*\d+\s*(?:m|min)?/gi, " ")
-            .replace(/^#\d{5,}\s*,?\s*/, "")
-            .replace(/^(?:₮|USDT|\$|T|#)?\s*\d+(?:[.,]\d+)?\s+(?=[A-Za-zÀ-ÿ])/, "")
-            .replace(/\s+(?:₮|USDT|\$|T)?\s*[\d][\d.,]*\s*$/, "")
-            .replace(/\s+\d{3,}\s*$/, "")
-            .replace(/\s+/g, " ").trim();
-          return s;
-        }
-        function coinInfoFromPass(pass, capturedAt) {
-          var text = (pass && pass.text) || "";
-          var amounts = coinCurrencyAmounts(text);
-          var buyIn = pass && pass.buyIn ? pass.buyIn : null;
-          var gtd = pass && pass.gtd ? pass.gtd : null;
-          if (amounts.length) {
-            var sorted = amounts.slice().sort(function (x, y) { return x - y; });
-            if (!buyIn) buyIn = { value: sorted[0], label: formatBuyIn(sorted[0]), via: "coin-moeda" };
-            var biggest = sorted[sorted.length - 1];
-            if (!gtd && biggest > sorted[0] * 5) {
-              var gtdLabel = parseGtdLabel(String(Math.round(biggest)));
-              if (gtdLabel) gtd = { label: gtdLabel, via: "coin-premio" };
-            }
-          }
-          var remainingSec = parseCoinRemainingSec(text);
-          if (remainingSec == null && pass && pass.candidates && pass.candidates.length) {
-            remainingSec = pass.candidates[0].sec;
-          }
-          var name = pass && pass.nameInfo ? cleanCoinName(pass.nameInfo.name) : "";
-          if (!name) {
-            // Linha inteira junta no OCR: procura "₮11 <Nome> PKO/KO/..."
-            var nm = text.match(/(?:₮|USDT|\$|T)\s?\d+(?:[.,]\d+)?\s+([A-Z][A-Za-z0-9]*(?:\s+[A-Z][A-Za-z0-9]*)*?\s+(?:PKO|KO|Bounty|Turbo|Special|Deepstack|Freezeout|Mystery|Hunter|Satellite|Qualifier))\b/);
-            if (nm) name = cleanCoinName(nm[1]);
-          }
-          return {
-            name: name || null,
-            nameScore: pass && pass.nameInfo ? pass.nameInfo.score : 0,
-            buyIn: buyIn, gtd: gtd,
-            remainingSec: remainingSec,
-            capturedAt: capturedAt || Date.now(),
-            text: text
-          };
-        }
-        function mergeCoinInfo(a, b) {
-          if (!a) return b;
-          if (!b) return a;
-          var nameInfo = (b.name && (!a.name || b.nameScore > a.nameScore)) ? b : a;
-          return {
-            name: nameInfo.name, nameScore: nameInfo.nameScore,
-            buyIn: a.buyIn || b.buyIn,
-            gtd: a.gtd || b.gtd,
-            remainingSec: a.remainingSec != null ? a.remainingSec : b.remainingSec,
-            capturedAt: a.capturedAt,
-            text: a.text + (b.text && b.text !== a.text ? "\n--- segunda leitura ---\n" + b.text : "")
-          };
-        }
-        function coinInfoComplete(info) {
-          return !!(info && info.name && info.remainingSec != null);
-        }
-
-        /* ================= som do alarme =================
-           Sem notificação do sistema e sem service worker: removidos
-           a pedido do Felipe (29/12), depois que o alarme parou de
-           tocar com outra aba do Chrome em foco. Na auditoria, a
-           notificação em si não segurava o som (era um caminho
-           paralelo, com try/catch), mas o ponto frágil era este: o
-           som só armava no clique em "Ativar som" e desarmava a cada
-           recarregamento — justamente o que a versão nova exigiu — e
-           contexto de áudio sem gesto fica suspenso e mudo. Somado a
-           isso, aba oculta e silenciosa sofre throttling agressivo
-           de timers no Chrome (acorda 1x por minuto depois de uns
-           minutos) e pode ser congelada/descartada pela economia de
-           memória. Proteções, sem depender de aba visível/focada:
-           1) o som arma sozinho ao entrar com a senha e em qualquer
-              clique/tecla na página;
-           2) um tom contínuo inaudível mantém a aba "tocando áudio"
-              para o Chrome, que assim não congela nem descarta a
-              aba oculta e não aplica o throttling agressivo;
-           3) os bipes de cada alarme são agendados adiantado no
-              relógio do áudio, que anda em tempo real mesmo com a
-              aba oculta — o toque não espera o timer da página.
-              Adiar/silenciar/remover/editar cancela o agendado
-              (reconciliação em syncRinging).
-           A aba precisa ficar aberta; pode ficar em segundo plano. */
-        function startKeepAlive() {
-          if (!audioCtx || keepAlive) return;
-          try {
-            var osc = audioCtx.createOscillator();
-            var gain = audioCtx.createGain();
-            osc.type = "sine";
-            osc.frequency.value = 30; // grave demais para ouvir
-            gain.gain.value = 0.0015; // e baixo demais para ouvir
-            osc.connect(gain).connect(audioCtx.destination);
-            osc.start();
-            keepAlive = { osc: osc, gain: gain };
-          } catch (e) {}
-        }
+        /* ================= som / notificação ================= */
         function ensureAudio() {
           try {
-            if (audioCtx && audioCtx.state === "running" && keepAlive) {
-              if (!soundOn) { soundOn = true; updateSoundStatus(); }
-              return true;
-            }
             if (!audioCtx) {
               var AC = window.AudioContext || window.webkitAudioContext;
               if (!AC) return false;
               audioCtx = new AC();
-              audioCtx.onstatechange = function () {
-                soundOn = audioCtx.state === "running";
-                if (soundOn) { startKeepAlive(); reconcileScheduledBeeps(); }
-                updateSoundStatus();
-              };
             }
-            if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
-              var resumed = audioCtx.resume();
-              if (resumed && resumed.catch) resumed.catch(function () {});
-            }
-            soundOn = audioCtx.state === "running";
-            if (soundOn) startKeepAlive();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            soundOn = audioCtx.state === "running" || audioCtx.state === "interrupted";
             updateSoundStatus();
             return true;
           } catch (e) { return false; }
@@ -2299,108 +1680,38 @@
         function updateSoundStatus() {
           var el = document.getElementById("soundStatus");
           var btn = document.getElementById("soundBtn");
-          if (!el || !btn) return;
           if (soundOn) {
-            el.textContent = "som ativo — toca em outra aba também";
+            el.innerHTML = "toca nesta aba";
             btn.textContent = "Som ativado";
             btn.classList.add("is-on");
           } else {
-            el.textContent = "clique em Ativar som";
+            el.textContent = "ative para o alarme tocar";
             btn.textContent = "Ativar som do alarme";
             btn.classList.remove("is-on");
           }
         }
-        function beepAt(freq, when, dur, nodes) {
+        function beep(freq, start, dur) {
+          if (!audioCtx) return;
+          var t = audioCtx.currentTime + start;
           var osc = audioCtx.createOscillator();
           var gain = audioCtx.createGain();
           osc.type = "sine";
           osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.0001, when);
-          gain.gain.exponentialRampToValueAtTime(0.5, when + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
           osc.connect(gain).connect(audioCtx.destination);
-          osc.start(when); osc.stop(when + dur + 0.05);
-          if (nodes) nodes.push(osc);
-        }
-        function beep(freq, start, dur) {
-          if (!audioCtx) return;
-          beepAt(freq, audioCtx.currentTime + start, dur, null);
+          osc.start(t); osc.stop(t + dur + 0.05);
         }
         function ringPattern() {
           ensureAudio();
           beep(880, 0, 0.28); beep(880, 0.38, 0.28); beep(1174, 0.76, 0.45);
         }
-        function cancelScheduledBeeps(id) {
-          var scheduled = scheduledBeeps[id];
-          if (!scheduled) return;
-          delete scheduledBeeps[id];
-          scheduled.nodes.forEach(function (node) {
-            try { node.stop(); } catch (e) {}
-            try { node.disconnect(); } catch (e) {}
-          });
-        }
-        // Agenda os bipes no relógio do áudio para o horário exato do
-        // alarme, repetindo por ~2 min. Depois disso o timer da
-        // página assume (ele acorda no máximo ~1 min atrasado).
-        function scheduleBeeps(alarm) {
-          if (!audioCtx || audioCtx.state !== "running" || !alarm.triggerAt) return;
-          var existing = scheduledBeeps[alarm.id];
-          if (existing && existing.triggerAt === alarm.triggerAt) return;
-          cancelScheduledBeeps(alarm.id);
-          var delay = (alarm.triggerAt - Date.now()) / 1000;
-          if (delay < 0 || delay > 12 * 3600) return;
-          var nodes = [];
-          var startAt = audioCtx.currentTime + delay;
-          for (var i = 0; i < 50; i++) {
-            var t = startAt + i * 2.4;
-            beepAt(880, t, 0.28, nodes);
-            beepAt(880, t + 0.38, 0.28, nodes);
-            beepAt(1174, t + 0.76, 0.45, nodes);
-          }
-          scheduledBeeps[alarm.id] = {
-            triggerAt: alarm.triggerAt,
-            until: alarm.triggerAt + 50 * 2400,
-            nodes: nodes
-          };
-        }
-        // Mantém o agendado coerente com a lista: alarme ativo e
-        // visível para você agenda; silenciado/adiado/removido/
-        // feito/expirado cancela; tocando mantém até acabar a janela.
-        function reconcileScheduledBeeps() {
-          alarms.forEach(function (a) {
-            var shouldSchedule = a.status === "active" && a.triggerAt &&
-              a.triggerAt > Date.now() && !isLocallyRemoved(a) && canSeeAlarm(a);
-            if (shouldSchedule) scheduleBeeps(a);
-            else if (scheduledBeeps[a.id] &&
-                     !(a.status === "ringing" &&
-                       scheduledBeeps[a.id].triggerAt === a.triggerAt)) {
-              cancelScheduledBeeps(a.id);
-            }
-          });
-          Object.keys(scheduledBeeps).forEach(function (id) {
-            if (!findAlarm(id)) cancelScheduledBeeps(id);
-          });
-        }
         function anyRinging() { return visibleAlarms().some(function (a) { return a.status === "ringing"; }); }
-        // Tocando mas já coberto pelos bipes agendados: o timer não
-        // toca por cima (evita eco); quando a janela agendada acaba,
-        // ele volta a tocar a cada 2,4s até silenciar/adiar/remover.
-        function anyRingingNeedsPattern() {
-          var now = Date.now();
-          return visibleAlarms().some(function (a) {
-            if (a.status !== "ringing") return false;
-            var scheduled = scheduledBeeps[a.id];
-            return !(scheduled && scheduled.triggerAt === a.triggerAt &&
-                     scheduled.until > now);
-          });
-        }
         function syncRinging() {
-          reconcileScheduledBeeps();
           if (anyRinging() && !ringTimer) {
-            if (anyRingingNeedsPattern()) ringPattern();
-            ringTimer = setInterval(function () {
-              if (anyRingingNeedsPattern()) ringPattern();
-            }, 2400);
+            ringPattern();
+            ringTimer = setInterval(ringPattern, 2400);
             var flip = false;
             titleTimer = setInterval(function () {
               flip = !flip;
@@ -2412,22 +1723,20 @@
             document.title = baseTitle;
           }
         }
-        /* Limpeza única da versão com notificação: sem registrar
-           nada novo, desregistra o service worker que tiver ficado
-           instalado neste endereço, para ele não controlar mais a
-           página. O disparo do alarme não depende disso. */
-        try {
-          if ("serviceWorker" in navigator &&
-              navigator.serviceWorker.getRegistrations) {
-            var ownScope = location.origin +
-              location.pathname.replace(/[^/]*$/, "");
-            navigator.serviceWorker.getRegistrations().then(function (regs) {
-              regs.forEach(function (reg) {
-                if (reg.scope === ownScope) reg.unregister();
+        function notify(alarm) {
+          try {
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification(kindInfo(alarm).label + " — " + alarm.name, {
+                body: kindInfo(alarm).warnMin
+                  ? alarm.name + " " + kindInfo(alarm).targetVerb + " às " +
+                    fmtClockShort(alarm.closeAt) + ". Hora de entrar!"
+                  : "Chegou o fechamento do late register de " + alarm.name +
+                    " (às " + fmtClockShort(alarm.closeAt) + "). Hora de entrar!",
+                tag: "late-" + alarm.id
               });
-            }).catch(function () {});
-          }
-        } catch (e) {}
+            }
+          } catch (e) { /* sem notificação, o som e a tela avisam */ }
+        }
         function requestWakeLock() {
           try {
             if ("wakeLock" in navigator && !wakeLock) {
@@ -2439,27 +1748,13 @@
           } catch (e) {}
         }
         document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState !== "visible") return;
-          ensureAudio();
-          if (visibleAlarms().some(function (a) { return a.status === "active"; })) {
+          if (document.visibilityState === "visible" && visibleAlarms().some(function (a) { return a.status === "active"; })) {
             requestWakeLock();
           }
-          if (unlocked) tick(false);
         });
-        window.addEventListener("focus", function () { ensureAudio(); });
-        // Qualquer gesto na página rearma o som: se o contexto tiver
-        // sido suspenso, o próximo clique/tecla destrava sem precisar
-        // lembrar do botão.
-        document.addEventListener("pointerdown", function () {
-          if (unlocked) ensureAudio();
-        }, true);
-        document.addEventListener("keydown", function () {
-          if (unlocked) ensureAudio();
-        }, true);
 
         /* ================= alarmes ================= */
-        // Status local: derivado do estado compartilhado + adiar/feito/
-        // silenciado (locais, só nesta tela — nunca vão para a sala).
+        // Status local: derivado do estado compartilhado + adiar/feito (locais).
         function refreshStatus(alarm) {
           var now = Date.now();
           if (alarm.localDone) alarm.status = "done";
@@ -2468,35 +1763,22 @@
           else if (alarm.triggerAt && now >= alarm.triggerAt) {
             // Chegou o horário: MLR/late tocam no fechamento exato
             // (triggerAt = closeAt) e Early 10 min antes do start.
-            // Tocando, continua até silenciar/adiar/parar/remover —
-            // inclusive depois do fechamento, e o adiado toca de novo
-            // no novo horário. Silenciado, fica quieto (só para você)
-            // até adiar de novo (+10 min), marcar feito ou remover;
-            // os outros alarmes seguem tocando. Só expira sem tocar o
-            // cartão que chegou a esta tela muito depois do horário
-            // (entrou na sala tarde); a folga cobre a sincronização
-            // logo após o fechamento e o print colado antes dele cuja
-            // leitura termina depois.
+            // Tocando, continua até parar/adiar/remover — inclusive
+            // depois do fechamento, e o adiado toca de novo no novo
+            // horário. Só expira sem tocar o cartão que chegou a esta
+            // tela muito depois do horário (entrou na sala tarde);
+            // a folga cobre a sincronização logo após o fechamento e
+            // o print colado antes dele cuja leitura termina depois.
             var knownAt = alarm.knownAt || alarm.capturedAt || now;
             if (now < alarm.closeAt || alarm.status === "ringing" ||
-                alarm.status === "silenced" ||
                 knownAt <= alarm.triggerAt + RING_GRACE_MS) {
-              alarm.status = alarm.localSilenced ? "silenced" : "ringing";
+              alarm.status = "ringing";
             } else {
               alarm.status = "expired";
-              alarm.localSilenced = false;
             }
           }
-          else if (alarm.triggerAt) {
-            // Horário no futuro (adiou ou editaram): o silêncio era do
-            // toque anterior, então o próximo toque soa normalmente.
-            alarm.status = "active";
-            alarm.localSilenced = false;
-          }
-          else {
-            alarm.status = now >= alarm.closeAt ? "expired" : "active";
-            alarm.localSilenced = false;
-          }
+          else if (alarm.triggerAt) alarm.status = "active";
+          else alarm.status = now >= alarm.closeAt ? "expired" : "active";
           // Tocou: marca a hora. É isso que move o valor do torneio de
           // "não registrado" para "já registrado" no subtotal — e fica
           // marcado mesmo se adiar, marcar feito ou remover o cartão.
@@ -2504,19 +1786,20 @@
           return alarm.status;
         }
         function setTimes(alarm, remainingSec, capturedAt) {
+          var wasRinging = alarm.status === "ringing";
           alarm.closeAt = capturedAt + remainingSec * 1000;
           alarm.triggerAt = alarm.closeAt - warnMsFor(alarm);
           alarm.remainingSec = remainingSec;
           alarm.snoozeCount = 0;
           alarm.localDone = false;
-          alarm.localSilenced = false;
           alarm.sharedStatus = "ready";
           refreshStatus(alarm);
           // Horário corrigido para o futuro: ainda não tocou de verdade,
           // então o valor volta para "não registrado".
           if (alarm.status === "active") alarm.rangAt = null;
-          if (alarm.status === "ringing" && !isLocallyRemoved(alarm)) {
+          if (alarm.status === "ringing" && !wasRinging && !isLocallyRemoved(alarm)) {
             alarm.rangAt = Date.now();
+            notify(alarm);
           }
         }
         function addAlarm(data) {
@@ -2539,15 +1822,8 @@
             accounts: sanitizeAccounts(data.accounts),
             needsBuyIn: false, needsGtd: false,
             kind: ALARM_KINDS[data.kind] ? data.kind : "late",
-            site: data.site === "ignition" || data.site === "coinpoker" ? data.site : "suprema",
-            // Cálculo do MLR da Ignition (início + nível × duração), para
-            // o cartão mostrar de onde saiu o horário. Null no Suprema.
-            ignStartAt: isFinite(data.ignStartAt) ? data.ignStartAt : null,
-            ignLevel: isFinite(data.ignLevel) ? data.ignLevel : null,
-            ignLevelMin: isFinite(data.ignLevelMin) ? data.ignLevelMin : null,
-            ignMlrManual: !!data.ignMlrManual,
             gradeKey: data.gradeKey || null,
-            snoozeCount: 0, localDone: false, localSilenced: false, localRemoved: false,
+            snoozeCount: 0, localDone: false, localRemoved: false,
             version: 1, updatedAt: Date.now()
           };
           alarms.push(alarm);
@@ -2563,7 +1839,7 @@
           return alarm;
         }
         function sortedAlarms() {
-          var rank = { ringing: 0, silenced: 1, active: 2, reading: 3, needs: 4, done: 5, expired: 6 };
+          var rank = { ringing: 0, active: 1, reading: 2, needs: 3, done: 4, expired: 5 };
           return visibleAlarms().slice().sort(function (a, b) {
             if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
             var ta = a.triggerAt || a.capturedAt, tb = b.triggerAt || b.capturedAt;
@@ -2572,21 +1848,11 @@
         }
 
         function statusLabel(a) {
-          return { ringing: "Tocando agora", silenced: "Silenciado", active: "Ativo", reading: "Lendo print…",
+          return { ringing: "Tocando agora", active: "Ativo", reading: "Lendo print…",
                    needs: "Falta o tempo", done: "Feito", expired: "Já fechou" }[a.status] || a.status;
         }
 
         function kindBannerHtml(a) {
-          if (isCoinPoker(a)) {
-            return '<div class="kind-banner kind-banner-coinpoker">' +
-              '<span class="kb-title">COINPOKER</span>' +
-              '<span class="kb-sub">registro tardio · avisa 5 min antes de fechar</span></div>';
-          }
-          if (isIgnition(a)) {
-            return '<div class="kind-banner kind-banner-ignition">' +
-              '<span class="kb-title">IGNITION POKER</span>' +
-              '<span class="kb-sub">MLR calculado · toca no fechamento do late register</span></div>';
-          }
           var kind = alarmKind(a);
           if (kind === "early") {
             return '<div class="kind-banner kind-banner-early">' +
@@ -2604,40 +1870,22 @@
         }
         function cardHtml(a) {
           var html = '<article class="card ' + a.status + ' kind-' + alarmKind(a) +
-            ' site-' + alarmSite(a) +
             ' owner-' + esc(a.owner) + '" data-card="' + esc(a.id) + '">' +
             kindBannerHtml(a);
           html += '<div class="card-main">';
           html += '<div class="card-top"><div class="card-name' +
                   (a.status !== "reading" && isGenericName(a) ? " generic" : "") + '">' + esc(a.name) + '</div>' +
                   '<span class="status ' + (a.status === "needs" ? "needs" : a.status) + '">' + statusLabel(a) + '</span></div>';
-          html += '<div class="card-meta">' +
-                  (!isSuprema(a) ? '<span class="site-chip site-chip-' + alarmSite(a) + '">' + siteLabel(a) + '</span>' : '') +
-                  '<span class="owner-chip"><span class="dot"></span>Adicionado por ' +
+          html += '<div class="card-meta"><span class="owner-chip"><span class="dot"></span>Adicionado por ' +
                   esc(ownerName(a.owner)) +
                   (currentUser && a.owner === currentUser.id ? " (você)" : "") + '</span>' +
                   (a.gtd
                     ? '<span class="gtd-chip">GTD <span class="gtd-value">' + esc(a.gtd) + '</span></span>'
                     : '') +
                   '</div>';
-          // Contas 1/2/3 multiplicam o subtotal em reais do Suprema;
-          // Ignition e CoinPoker ficam fora desse subtotal.
-          if (a.status !== "reading" && isSuprema(a)) {
+          if (a.status !== "reading") {
             html += accountsHtml(accountsOf(a), "data-accounts-alarm", a.id,
               tournamentCost(buyInValue(a), a.name, accountsOf(a)));
-          }
-          if (isIgnition(a) && a.status !== "reading" &&
-              ((a.ignStartAt && a.ignLevel && a.ignLevelMin) || a.ignMlrManual || a.buyIn)) {
-            html += '<p class="card-note">' +
-                    (a.ignStartAt && a.ignLevel && a.ignLevelMin
-                      ? 'MLR calculado: ' + ignitionFormulaText(a.ignStartAt, a.ignLevel, a.ignLevelMin,
-                          (ignitionMlrCalc(a.ignStartAt, a.ignLevel, a.ignLevelMin) || {}).breaks || 0)
-                      : 'MLR da Ignition') +
-                    (a.ignMlrManual ? ' · horário final ajustado na mão' : '') +
-                    (a.buyIn ? ' · buy-in $' + esc(a.buyIn) : '') + '.</p>';
-          }
-          if (isCoinPoker(a) && a.status !== "reading" && a.buyIn) {
-            html += '<p class="card-note">CoinPoker · buy-in ' + esc(a.buyIn) + '.</p>';
           }
           if (a.status !== "reading" && a.status !== "needs" && isGenericName(a)) {
             html += '<p class="card-note warn">Não li o nome do torneio neste print. Digite o nome que aparece no lobby para ele virar o título do cartão (vale para os três):</p>' +
@@ -2684,15 +1932,10 @@
               '</form>';
           } else if (a.closeAt) {
             html += '<div class="times">' +
-              '<div class="time-box alarm"><div class="t-label">' +
-                (a.status === "silenced" ? "Alarme silenciado" : "Alarme toca em") + '</div>' +
+              '<div class="time-box alarm"><div class="t-label">Alarme toca em</div>' +
                 '<div class="t-value" data-count-trigger="' + esc(a.id) + '">--:--</div>' +
-                '<div class="t-sub">' +
-                (a.status === "silenced"
-                  ? "tocou às " + fmtClock(a.triggerAt) + " · silenciado por você"
-                  : "às " + fmtClock(a.triggerAt) +
-                    (kindInfo(a).warnMin ? '' : ' · no fechamento')) +
-                '</div></div>' +
+                '<div class="t-sub">às ' + fmtClock(a.triggerAt) +
+                (kindInfo(a).warnMin ? '' : ' · no fechamento') + '</div></div>' +
               '<div class="time-box"><div class="t-label">' + kindInfo(a).targetLabel + '</div>' +
                 '<div class="t-value" data-count-close="' + esc(a.id) + '">--:--</div>' +
                 '<div class="t-sub">às ' + fmtClock(a.closeAt) + '</div></div>' +
@@ -2700,28 +1943,12 @@
             if (a.status === "ringing") {
               html += '<p class="card-note warn">' + (alarmKind(a) === "early"
                 ? "O torneio começa em menos de 10 minutos — registra cedo agora!"
-                : Date.now() < a.closeAt
-                  ? "Faltam " + fmtDur(a.closeAt - Date.now()) +
-                    " para fechar o registro tardio (às " + fmtClock(a.closeAt) +
-                    ") — já está na janela do aviso, entra agora!"
-                  : "Chegou o horário do fechamento do late register (às " +
-                    fmtClock(a.closeAt) + ") — entra agora!") + '</p>' +
-                '<div class="snooze-row">' +
-                '<button class="btn danger small" type="button" data-silence="' + esc(a.id) + '" title="Para o som só deste alarme, só para você — os outros alarmes e os outros dois continuam">Silenciar este alarme</button>' +
-                '<button class="btn small" type="button" data-done="' + esc(a.id) + '" title="Encerra este alarme só para você, marcando como registrado">Já entrei</button>' +
-                '<span class="snooze-label">Adiar:</span>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="1">+1 min</button>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="3">+3 min</button>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="5">+5 min</button>' +
-                '<button class="btn snooze snooze-plus small" type="button" data-snooze="' + esc(a.id) + '" data-min="10" title="Silencia agora e toca de novo daqui a 10 minutos, só para você">+10 min</button></div>';
-            } else if (a.status === "silenced") {
-              html += '<p class="card-note warn">Silenciado só para você — este alarme não toca mais aqui até você pedir. ' +
-                (isSuprema(a) ? 'Para os outros dois, ele continua.' : 'Para o outro da dupla (Felipe/Tiago), ele continua.') + '</p>' +
-                '<div class="snooze-row"><span class="snooze-label">Tocar de novo em:</span>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="1">+1 min</button>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="3">+3 min</button>' +
-                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="5">+5 min</button>' +
-                '<button class="btn snooze snooze-plus small" type="button" data-snooze="' + esc(a.id) + '" data-min="10" title="Toca de novo daqui a 10 minutos, só para você">+10 min</button></div>';
+                : "Chegou o horário do fechamento do late register (às " +
+                  fmtClock(a.closeAt) + ") — entra agora!") + '</p>' +
+                '<div class="snooze-row"><span class="snooze-label">Adiar alarme:</span>' +
+                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="1">1 min</button>' +
+                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="3">3 min</button>' +
+                '<button class="btn snooze small" type="button" data-snooze="' + esc(a.id) + '" data-min="5">5 min</button></div>';
             } else if (a.status === "active" && a.snoozeCount) {
               html += '<p class="card-note warn">Adiado só para você — toca de novo às ' + fmtClock(a.triggerAt) +
                       ' (' + kindInfo(a).label.toLowerCase() + ' ' +
@@ -2753,23 +1980,18 @@
                 '<div class="field"><label>Tempo restante agora</label>' +
                   '<input type="text" name="time" class="mono-input" inputmode="numeric" placeholder="1:23:45" ' +
                     'value="' + (a.closeAt ? fmtDur(Math.max(0, a.closeAt - Date.now())) : "") + '" /></div>' +
-                '<div class="field"><label>' + (isIgnition(a) ? "Buy-in total ($)" : isCoinPoker(a) ? "Buy-in (valor)" : "Buy-in (entra no título)") + '</label>' +
-                  '<input type="text" name="buyin" class="mono-input" inputmode="decimal" placeholder="Ex.: ' + (isSuprema(a) ? "5" : "10") + '" ' +
+                '<div class="field"><label>Buy-in (entra no título)</label>' +
+                  '<input type="text" name="buyin" class="mono-input" inputmode="decimal" placeholder="Ex.: 5" ' +
                     'value="' + esc(a.buyIn || "") + '" /></div>' +
                 '<div class="field"><label>Garantido (GTD)</label>' +
                   '<input type="text" name="gtd" class="mono-input" placeholder="Ex.: 6k" ' +
                     'value="' + esc(a.gtd || "") + '" /></div>' +
-                (!isSuprema(a)
-                  ? '<div class="field field-wide"><label>Tipo de alarme</label>' +
-                    '<input type="text" value="' + (isIgnition(a)
-                      ? "Ignition · MLR calculado — ajuste pelo tempo restante"
-                      : "CoinPoker · avisa 5 min antes do fim do registro tardio — ajuste pelo tempo restante") + '" disabled /></div>'
-                  : '<div class="field field-wide"><label>Tipo de alarme</label>' +
-                    '<select name="kind">' +
-                      '<option value="late"' + (alarmKind(a) === "late" ? " selected" : "") + '>Late register — toca no fechamento</option>' +
-                      '<option value="mlr"' + (alarmKind(a) === "mlr" ? " selected" : "") + '>MLR — toca no fechamento do late register</option>' +
-                      '<option value="early"' + (alarmKind(a) === "early" ? " selected" : "") + '>Early register — 10 min antes do start</option>' +
-                    '</select></div>') +
+                '<div class="field field-wide"><label>Tipo de alarme</label>' +
+                  '<select name="kind">' +
+                    '<option value="late"' + (alarmKind(a) === "late" ? " selected" : "") + '>Late register — toca no fechamento</option>' +
+                    '<option value="mlr"' + (alarmKind(a) === "mlr" ? " selected" : "") + '>MLR — toca no fechamento do late register</option>' +
+                    '<option value="early"' + (alarmKind(a) === "early" ? " selected" : "") + '>Early register — 10 min antes do start</option>' +
+                  '</select></div>' +
               "</div>" +
               '<div class="card-actions" style="margin-top:0">' +
                 '<button class="btn primary small" type="submit">Salvar</button>' +
@@ -2778,8 +2000,10 @@
           }
 
           html += '<div class="card-actions card-actions-main">';
-          if (a.status === "silenced" || a.status === "active") {
-            html += '<button class="btn small" type="button" data-done="' + esc(a.id) + '" title="Marca como feito só para você — para os outros ele continua">Já entrei</button>';
+          if (a.status === "ringing") {
+            html += '<button class="btn danger small" type="button" data-done="' + esc(a.id) + '" title="Para o alarme só para você">Já entrei — parar alarme</button>';
+          } else if (a.status === "active") {
+            html += '<button class="btn small" type="button" data-done="' + esc(a.id) + '" title="Marca como feito só para você">Já entrei</button>';
           }
           if (a.status !== "reading") {
             html += '<button class="btn small" type="button" data-edit="' + esc(a.id) + '">' + (a.editing ? "Fechar edição" : "Editar torneio") + "</button>";
@@ -2799,10 +2023,7 @@
           // quando a lista sincroniza ou um alarme muda de estado.
           var keep = null;
           var activeEl = document.activeElement;
-          var keepContainer = activeEl && cardsEl.contains(activeEl) ? cardsEl
-            : activeEl && ignitionCardsEl.contains(activeEl) ? ignitionCardsEl
-            : activeEl && coinCardsEl.contains(activeEl) ? coinCardsEl : null;
-          if (activeEl && keepContainer && activeEl.tagName === "INPUT") {
+          if (activeEl && cardsEl.contains(activeEl) && activeEl.tagName === "INPUT") {
             var form = activeEl.closest ? activeEl.closest("form") : null;
             if (form) {
               keep = {
@@ -2821,30 +2042,8 @@
           }
           var list = sortedAlarms();
           cardsEl.innerHTML = list.map(cardHtml).join("");
-          var ignitionList = list.filter(isIgnition);
-          ignitionCardsEl.innerHTML = ignitionList.map(cardHtml).join("");
-          document.getElementById("ignitionEmpty").style.display = ignitionList.length ? "none" : "";
-          document.getElementById("ignitionListMeta").textContent = ignitionList.length
-            ? ignitionList.length + (ignitionList.length === 1 ? " torneio da Ignition na sua lista" : " torneios da Ignition na sua lista")
-            : "Nenhum torneio da Ignition na lista";
-          var ignitionBadge = document.getElementById("ignitionBadge");
-          if (ignitionBadge) {
-            ignitionBadge.textContent = ignitionList.length;
-            ignitionBadge.hidden = !ignitionList.length;
-          }
-          var coinList = list.filter(isCoinPoker);
-          coinCardsEl.innerHTML = coinList.map(cardHtml).join("");
-          document.getElementById("coinEmpty").style.display = coinList.length ? "none" : "";
-          document.getElementById("coinListMeta").textContent = coinList.length
-            ? coinList.length + (coinList.length === 1 ? " torneio da CoinPoker na sua lista" : " torneios da CoinPoker na sua lista")
-            : "Nenhum torneio da CoinPoker na lista";
-          var coinBadge = document.getElementById("coinBadge");
-          if (coinBadge) {
-            coinBadge.textContent = coinList.length;
-            coinBadge.hidden = !coinList.length;
-          }
           if (keep && keep.formAttr && keep.formId) {
-            var newForm = keepContainer.querySelector("form[" + keep.formAttr + '="' + keep.formId + '"]');
+            var newForm = cardsEl.querySelector("form[" + keep.formAttr + '="' + keep.formId + '"]');
             var newInput = newForm && (keep.inputName
               ? newForm.querySelector('[name="' + keep.inputName + '"]')
               : newForm.querySelector("input"));
@@ -2867,19 +2066,17 @@
                 " na lista dos outros.<br />Se o mesmo torneio for adicionado de novo, ele volta a aparecer aqui.";
             } else {
               emptyTitle.textContent = "Nenhum alarme ainda";
-              emptyBody.innerHTML = "Marque um torneio na aba <b>Torneios do dia</b>, cole um print do lobby do Suprema com <kbd>Ctrl</kbd> + <kbd>V</kbd>, ou use as abas <b>Ignition Poker</b> e <b>CoinPoker</b> para os torneios de lá — ele aparece aqui e na tela dos outros dois, já com o horário do aviso calculado.<br />" +
+              emptyBody.innerHTML = "Marque um torneio na aba <b>Torneios do dia</b> ou cole um print do lobby com <kbd>Ctrl</kbd> + <kbd>V</kbd> em qualquer lugar da página — ele aparece aqui e na tela dos outros dois, já com o horário do aviso calculado.<br />" +
                 "A lista é temporária: se os três fecharem a aba, ela some.";
             }
           }
           var active = list.filter(function (a) { return a.status === "active" || a.status === "ringing"; }).length;
-          var silenced = list.filter(function (a) { return a.status === "silenced"; }).length;
           var reading = list.filter(function (a) { return a.status === "reading"; }).length;
           if (!list.length) {
             listMetaEl.textContent = hiddenCount ? "Nenhum torneio na sua lista" : "Nenhum torneio na lista";
           } else {
             var parts = [list.length + (list.length === 1 ? " torneio na sua lista" : " torneios na sua lista")];
             if (active) parts.push(active + " com alarme ativo");
-            if (silenced) parts.push(silenced + (silenced === 1 ? " silenciado" : " silenciados"));
             if (reading) parts.push(reading + " lendo print…");
             if (hiddenCount) parts.push(hiddenCount + (hiddenCount === 1 ? " removido só para você" : " removidos só para você"));
             listMetaEl.textContent = parts.join(" · ");
@@ -2988,7 +2185,7 @@
         function alarmHasRang(a) {
           if (!a) return false;
           if (a.localDone || a.rangAt) return true;
-          if (a.status === "ringing" || a.status === "silenced" || a.status === "done") return true;
+          if (a.status === "ringing" || a.status === "done") return true;
           return !!(a.triggerAt && Date.now() >= a.triggerAt &&
                     a.capturedAt && a.capturedAt < a.triggerAt);
         }
@@ -3005,9 +2202,7 @@
         // ainda lendo o print).
         function tournamentGroups() {
           var byKey = {}, order = [];
-          // Subtotal é em reais (Suprema): Ignition (dólar) e CoinPoker
-          // ficam fora da conta, sem misturar moedas.
-          alarms.filter(isSuprema).forEach(function (a) {
+          alarms.forEach(function (a) {
             var key = a.gradeKey || a.id;
             if (!byKey[key]) { byKey[key] = []; order.push(key); }
             byKey[key].push(a);
@@ -3132,32 +2327,9 @@
           return null;
         }
 
-        // Silencia só este alarme, só para você: o som (e o piscar do
-        // título) para para ele, os outros alarmes seguem tocando e,
-        // para o resto da audiência dele, ele continua tocando. O cartão fica
-        // visível como "Silenciado" para adiar (+10 min), marcar
-        // "já entrei" ou remover. Não marca como feito nem mexe no
-        // subtotal: o valor já migrou para "já registrado" ao tocar.
-        function silenceAlarm(alarm) {
-          if (!alarm || alarm.status !== "ringing") return;
-          alarm.localSilenced = true;
-          alarm.status = "silenced";
-          var othersRinging = visibleAlarms().some(function (a) {
-            return a !== alarm && a.status === "ringing";
-          });
-          render(); syncRinging();
-          toast(alarm.name + " silenciado só para você" +
-                (othersRinging ? " — os outros alarmes continuam tocando." : ".") +
-                (isSuprema(alarm)
-                  ? " Para os outros dois ele continua;"
-                  : " Para o outro da dupla (Felipe/Tiago) ele continua;") +
-                " use +10 min no cartão para tocar de novo aqui.");
-        }
-
         function snoozeAlarm(alarm, minutes) {
-          if (!alarm || [1, 3, 5, 10].indexOf(minutes) === -1) return;
+          if (!alarm || [1, 3, 5].indexOf(minutes) === -1) return;
           alarm.triggerAt = Date.now() + minutes * 60 * 1000;
-          alarm.localSilenced = false;
           alarm.status = "active";
           alarm.snoozeCount = (alarm.snoozeCount || 0) + 1;
           render(); syncRinging();
@@ -3170,10 +2342,7 @@
                   : "") + ".");
         }
 
-        // Os mesmos cartões aparecem na aba Alarmes (todos) e nas abas
-        // Ignition/CoinPoker (só os de cada casa): clique e formulário
-        // valem em todas.
-        function onCardsClick(ev) {
+        cardsEl.addEventListener("click", function (ev) {
           var t = ev.target;
           function idOf(attr) { var v = t.getAttribute && t.getAttribute(attr); return v || null; }
           var id;
@@ -3204,15 +2373,11 @@
             toast((rm ? rm.name + " removido" : "Alarme removido") +
                   " só para você — continua na lista dos outros." +
                   removalSubtotalNote(rmBefore, groupOf(rm)));
-          } else if ((id = idOf("data-silence"))) {
-            silenceAlarm(findAlarm(id));
           } else if ((id = idOf("data-done"))) {
             var d = findAlarm(id);
             if (d) { d.localDone = true; d.status = "done"; }
             render(); syncRinging();
-            toast(d && !isSuprema(d)
-              ? "Marcado como feito só para você. Para os outros ele continua."
-              : "Marcado como feito só para você — valor em já registrado, total mantido. Para os outros ele continua.");
+            toast("Marcado como feito só para você — valor em já registrado, total mantido. Para os outros ele continua.");
           } else if ((id = idOf("data-snooze"))) {
             snoozeAlarm(findAlarm(id), +t.getAttribute("data-min"));
           } else if ((id = idOf("data-edit"))) {
@@ -3234,12 +2399,9 @@
               toast("Tempo ajustado: " + kindInfo(al).label.toLowerCase() + " " + kindInfo(al).targetVerb + " às " + fmtClockShort(al.closeAt) + ", alarme toca às " + fmtClockShort(al.triggerAt) + ".");
             }
           }
-        }
-        cardsEl.addEventListener("click", onCardsClick);
-        ignitionCardsEl.addEventListener("click", onCardsClick);
-        coinCardsEl.addEventListener("click", onCardsClick);
+        });
 
-        function onCardsSubmit(ev) {
+        cardsEl.addEventListener("submit", function (ev) {
           ev.preventDefault();
           var form = ev.target;
           var needsId = form.getAttribute("data-needs-form");
@@ -3320,26 +2482,23 @@
               e.gtd = egv;
               e.needsGtd = false;
             }
-            var editKindEl = form.querySelector('[name="kind"]');
-            var editKind = editKindEl ? editKindEl.value : e.kind;
+            var editKind = form.querySelector('[name="kind"]').value;
             if (ALARM_KINDS[editKind]) e.kind = editKind;
             if (sec2 != null && sec2 > 0) setTimes(e, sec2, Date.now());
             else if (e.closeAt) {
+              var editWasRinging = e.status === "ringing";
               e.triggerAt = e.closeAt - warnMsFor(e);
               e.snoozeCount = 0;
-              e.localSilenced = false;
               refreshStatus(e);
               if (e.status === "active") e.rangAt = null;
+              if (e.status === "ringing" && !editWasRinging && !isLocallyRemoved(e)) notify(e);
             }
             e.editing = false;
             touchAlarm(e); publishUpsert(e);
             render(); syncRinging();
             toast("Alteração enviada para a sala.");
           }
-        }
-        cardsEl.addEventListener("submit", onCardsSubmit);
-        ignitionCardsEl.addEventListener("submit", onCardsSubmit);
-        coinCardsEl.addEventListener("submit", onCardsSubmit);
+        });
 
         /* ================= relógio / disparo ================= */
         function tick(skipCheck) {
@@ -3352,7 +2511,7 @@
             refreshStatus(a);
             if (a.status !== prev) {
               changed = true;
-              if (a.status === "ringing") { a.rangAt = now; }
+              if (a.status === "ringing") { a.rangAt = now; notify(a); }
               if (a.status === "expired" && prev === "active") {
                 toast(a.name + ": o late register fechou às " + fmtClockShort(a.closeAt) + ".");
               }
@@ -3362,22 +2521,11 @@
           syncRinging();
 
           visible.forEach(function (a) {
-            // O cartão pode estar nas duas listas (Alarmes + Ignition):
-            // atualiza todas as cópias.
-            Array.prototype.forEach.call(
-              document.querySelectorAll('[data-count-trigger="' + a.id + '"]'),
-              function (ct) {
-                if (a.triggerAt) ct.textContent = a.status === "ringing" ? "AGORA"
-                  : a.status === "silenced" ? "—" : fmtDur(a.triggerAt - now);
-              });
-            Array.prototype.forEach.call(
-              document.querySelectorAll('[data-count-close="' + a.id + '"]'),
-              function (cc) {
-                if (a.closeAt) cc.textContent = fmtDur(Math.max(0, a.closeAt - now));
-              });
+            var ct = document.querySelector('[data-count-trigger="' + a.id + '"]');
+            var cc = document.querySelector('[data-count-close="' + a.id + '"]');
+            if (ct && a.triggerAt) ct.textContent = a.status === "ringing" ? "AGORA" : fmtDur(a.triggerAt - now);
+            if (cc && a.closeAt) cc.textContent = fmtDur(Math.max(0, a.closeAt - now));
           });
-          if (activeTab === "ignition") updateIgnitionPreview();
-          if (activeTab === "coinpoker") updateCoinPreview();
 
           var nextCard = document.getElementById("nextCard");
           var ringing = visible.filter(function (a) { return a.status === "ringing"; })
@@ -3390,33 +2538,27 @@
           if (ringing) {
             nextCard.classList.add("ringing");
             document.getElementById("nextLabel").textContent =
-              "Tocando agora · " + (!isSuprema(ringing) ? siteLabel(ringing) + " · " : "") + kindInfo(ringing).label;
+              "Tocando agora · " + kindInfo(ringing).label;
             document.getElementById("nextName").textContent = ringing.name;
             document.getElementById("nextCount").textContent =
               now >= ringing.closeAt ? "AGORA" : fmtDur(ringing.closeAt - now);
             document.getElementById("nextSub").textContent =
               (alarmKind(ringing) === "early"
                 ? "para o torneio começar (às " + fmtClock(ringing.closeAt) + ") — registra cedo agora!"
-                : now < ringing.closeAt
-                  ? "o registro tardio fecha em " + fmtDur(ringing.closeAt - now) +
-                    " (às " + fmtClock(ringing.closeAt) + ") — já está na janela do aviso, entra agora!"
-                  : "o late register fechou às " + fmtClock(ringing.closeAt) + " — entra agora!") +
+                : "o late register fechou às " + fmtClock(ringing.closeAt) + " — entra agora!") +
               (ringing.gtd ? " · GTD " + ringing.gtd : "") +
               " · adicionado por " + ownerName(ringing.owner);
           } else if (next) {
             nextCard.classList.remove("ringing");
             document.getElementById("nextLabel").textContent =
-              "Próximo alarme · " + (!isSuprema(next) ? siteLabel(next) + " · " : "") + kindInfo(next).label;
+              "Próximo alarme · " + kindInfo(next).label;
             document.getElementById("nextName").textContent = next.name;
             document.getElementById("nextCount").textContent = fmtDur(next.triggerAt - now);
             document.getElementById("nextSub").textContent =
-              (isCoinPoker(next)
-                ? "avisa às " + fmtClock(next.triggerAt) +
-                  " (5 min antes) · registro tardio fecha às " + fmtClock(next.closeAt)
-                : kindInfo(next).warnMin
-                  ? "toca às " + fmtClock(next.triggerAt) + " · " + kindInfo(next).label.toLowerCase() +
-                    " " + kindInfo(next).targetVerb + " às " + fmtClock(next.closeAt)
-                  : "toca no fechamento do late register, às " + fmtClock(next.closeAt)) +
+              (kindInfo(next).warnMin
+                ? "toca às " + fmtClock(next.triggerAt) + " · " + kindInfo(next).label.toLowerCase() +
+                  " " + kindInfo(next).targetVerb + " às " + fmtClock(next.closeAt)
+                : "toca no fechamento do late register, às " + fmtClock(next.closeAt)) +
               (next.gtd ? " · GTD " + next.gtd : "") +
               " · adicionado por " + ownerName(next.owner);
           } else {
@@ -3474,12 +2616,10 @@
           });
         }
         function setProgress(alarm, pct, label) {
-          Array.prototype.forEach.call(
-            document.querySelectorAll('[data-progress-bar="' + alarm.id + '"]'),
-            function (bar) { bar.style.width = Math.round(pct * 100) + "%"; });
-          if (label) Array.prototype.forEach.call(
-            document.querySelectorAll('[data-progress-label="' + alarm.id + '"]'),
-            function (lab) { lab.textContent = label; });
+          var bar = document.querySelector('[data-progress-bar="' + alarm.id + '"]');
+          var lab = document.querySelector('[data-progress-label="' + alarm.id + '"]');
+          if (bar) bar.style.width = Math.round(pct * 100) + "%";
+          if (lab && label) lab.textContent = label;
         }
 
         /* ---------- faixa laranja com o nome do torneio ----------
@@ -3903,167 +3043,31 @@
           });
         }
 
-        /* Print da Ignition: lê nome/GTD/buy-in, início e nível limite e
-           para no formulário de confirmação perguntando a duração de
-           cada nível. O alarme só entra na sala ao confirmar o MLR
-           calculado — antes disso é só uma leitura aguardando resposta,
-           na tela de quem colou. Vários prints entram numa fila de
-           confirmações, um de cada vez. */
-        var ignitionPending = [];
-        function setIgnitionStatus(text, busy) {
-          var status = document.getElementById("ignitionStatus");
-          var label = document.getElementById("ignitionStatusText");
-          if (label) label.textContent = text;
-          if (status) status.classList.toggle("busy", !!busy);
-        }
-        function processIgnitionPrint(blob) {
-          var capturedAt = Date.now();
-          setIgnitionStatus("Lendo o print da Ignition…", true);
-          return loadImage(blob).then(function (loaded) {
-            if (typeof Tesseract === "undefined") throw new Error("ocr-unavailable");
-            return getWorker(function (m) {
-              if (m.status === "recognizing text") {
-                setIgnitionStatus("Lendo nome, buy-in, início e nível do late register…", true);
-              } else if (m.status && m.status.indexOf("loading") !== -1) {
-                setIgnitionStatus("Carregando o leitor de prints (só na primeira vez)…", true);
-              }
-            }).then(function (worker) {
-              var fakeAlarm = { capturedAt: capturedAt };
-              return recognizePass(worker, loaded.img, false, fakeAlarm).then(function (first) {
-                var info = ignitionInfoFromPass(first, capturedAt);
-                if (ignitionInfoComplete(info)) return info;
-                setIgnitionStatus("Lendo o print da Ignition de outro jeito…", true);
-                return recognizePass(worker, loaded.img, true, fakeAlarm).then(function (second) {
-                  return mergeIgnitionInfo(info, ignitionInfoFromPass(second, capturedAt));
-                }).catch(function () { return info; });
-              });
-            });
-          }).then(function (info) {
-            ignitionPending.push(info);
-            setIgnitionStatus("Print lido — confira e responda a duração do nível.", false);
-            switchTab("ignition");
-            if (ignitionPending.length === 1) fillIgnitionForm(info);
-            else updateIgnitionPendingBanner();
-            var missing = [];
-            if (!info.name) missing.push("o nome");
-            if (!info.startAt) missing.push("o início");
-            if (!info.level) missing.push("o nível limite");
-            toast(missing.length
-              ? "Li o print da Ignition, mas não " + missing.join(" nem ") +
-                " — complete no formulário e responda a duração do nível."
-              : "Print da Ignition lido: " + info.name + " — quanto dura cada nível de blind?");
-          }).catch(function () {
-            setIgnitionStatus("Não consegui ler esse print — preencha na mão no formulário.", false);
-            switchTab("ignition");
-            toast("Não consegui ler esse print da Ignition — preencha nome, início, nível limite e duração do nível na mão.");
-          });
-        }
-
-        /* Print da CoinPoker: lê nome/buy-in/prêmio e o tempo restante
-           do registro tardio, e para no formulário de confirmação com
-           fechamento = momento da colagem + tempo restante e alarme
-           5 min antes (tocando na hora se já estiver na janela). */
-        var coinPending = [];
-        function setCoinStatus(text, busy) {
-          var status = document.getElementById("coinStatus");
-          var label = document.getElementById("coinStatusText");
-          if (label) label.textContent = text;
-          if (status) status.classList.toggle("busy", !!busy);
-        }
-        function processCoinPrint(blob) {
-          var capturedAt = Date.now();
-          setCoinStatus("Lendo o print da CoinPoker…", true);
-          return loadImage(blob).then(function (loaded) {
-            if (typeof Tesseract === "undefined") throw new Error("ocr-unavailable");
-            return getWorker(function (m) {
-              if (m.status === "recognizing text") {
-                setCoinStatus("Lendo nome, buy-in, prêmio e o registro tardio…", true);
-              } else if (m.status && m.status.indexOf("loading") !== -1) {
-                setCoinStatus("Carregando o leitor de prints (só na primeira vez)…", true);
-              }
-            }).then(function (worker) {
-              var fakeAlarm = { capturedAt: capturedAt };
-              return recognizePass(worker, loaded.img, false, fakeAlarm).then(function (first) {
-                var info = coinInfoFromPass(first, capturedAt);
-                if (coinInfoComplete(info)) return info;
-                setCoinStatus("Lendo o print da CoinPoker de outro jeito…", true);
-                return recognizePass(worker, loaded.img, true, fakeAlarm).then(function (second) {
-                  return mergeCoinInfo(info, coinInfoFromPass(second, capturedAt));
-                }).catch(function () { return info; });
-              });
-            });
-          }).then(function (info) {
-            coinPending.push(info);
-            setCoinStatus("Print lido — confira o fechamento e o alarme 5 min antes.", false);
-            switchTab("coinpoker");
-            if (coinPending.length === 1) fillCoinForm(info);
-            else updateCoinPendingBanner();
-            var missing = [];
-            if (!info.name) missing.push("o nome");
-            if (info.remainingSec == null) missing.push("o tempo do registro tardio");
-            if (missing.length) {
-              toast("Li o print da CoinPoker, mas não " + missing.join(" nem ") +
-                    " — complete no formulário.");
-            } else if (info.remainingSec <= 5 * 60) {
-              toast("CoinPoker: " + info.name + " fecha o registro tardio em " +
-                    fmtDur(info.remainingSec * 1000) +
-                    " — já está na janela dos 5 min; ao confirmar, o alarme toca na hora.");
-            } else {
-              toast("Print da CoinPoker lido: " + info.name +
-                    " — confira e confirme o alarme 5 min antes do fechamento.");
-            }
-          }).catch(function () {
-            setCoinStatus("Não consegui ler esse print — preencha na mão no formulário.", false);
-            switchTab("coinpoker");
-            toast("Não consegui ler esse print da CoinPoker — preencha nome e tempo restante na mão.");
-          });
-        }
-
         function pumpQueue() {
           if (ocrBusy) return;
           var job = ocrQueue.shift();
           if (!job) return;
           ocrBusy = true;
-          var done = job.site === "ignition"
-            ? processIgnitionPrint(job.blob)
-            : job.site === "coinpoker"
-              ? processCoinPrint(job.blob)
-              : processAlarm(job.alarm, job.blob);
-          done.then(function () {
+          processAlarm(job.alarm, job.blob).then(function () {
             ocrBusy = false;
             pumpQueue();
           });
         }
-        function addImageBlob(blob, site) {
+        function addImageBlob(blob) {
           if (!unlocked) return;
           if (!blob || (blob.type && blob.type.indexOf("image") !== 0)) return;
           ensureAudio();
-          // Colar/arrastar vale para a casa da aba aberta: Ignition e
-          // CoinPoker têm aba própria; nas outras, o print é do Suprema.
-          var targetSite = site || (activeTab === "ignition" ? "ignition"
-            : activeTab === "coinpoker" ? "coinpoker" : "suprema");
-          if (targetSite === "ignition" || targetSite === "coinpoker") {
-            ocrQueue.push({ site: targetSite, blob: blob });
-          } else {
-            var alarm = addAlarm({ status: "reading", capturedAt: Date.now() });
-            ocrQueue.push({ site: "suprema", alarm: alarm, blob: blob });
-          }
+          var alarm = addAlarm({ status: "reading", capturedAt: Date.now() });
+          ocrQueue.push({ alarm: alarm, blob: blob });
           pumpQueue();
         }
-        function addImageFiles(files, site) {
+        function addImageFiles(files) {
           var imgs = Array.prototype.slice.call(files || []).filter(function (f) {
             return f.type && f.type.indexOf("image") === 0;
           });
           if (!imgs.length) { toast("Nenhuma imagem encontrada aí. Cole um print ou arraste arquivos de imagem."); return; }
-          imgs.forEach(function (f) { addImageBlob(f, site); });
-          if (imgs.length > 1) {
-            toast(imgs.length + " prints recebidos — lendo um por um" +
-                  ((site || activeTab) === "ignition"
-                    ? " e pedindo a duração do nível de cada um."
-                    : (site || activeTab) === "coinpoker"
-                      ? " e pedindo a confirmação de cada um."
-                      : " e criando os alarmes."));
-          }
+          imgs.forEach(addImageBlob);
+          if (imgs.length > 1) toast(imgs.length + " prints recebidos — lendo um por um e criando os alarmes.");
         }
 
         /* ================= entrada: colar / arrastar / escolher ================= */
@@ -4078,15 +3082,8 @@
           }
           if (blobs.length) {
             ev.preventDefault();
-            blobs.forEach(function (b) { addImageBlob(b); });
-            if (blobs.length > 1) {
-              toast(blobs.length + " prints colados — " +
-                    (activeTab === "ignition"
-                      ? "lendo um por um e pedindo a duração do nível de cada um."
-                      : activeTab === "coinpoker"
-                        ? "lendo um por um e pedindo a confirmação de cada um."
-                        : "criando um alarme para cada um."));
-            }
+            blobs.forEach(addImageBlob);
+            if (blobs.length > 1) toast(blobs.length + " prints colados — criando um alarme para cada um.");
           }
         });
 
@@ -4111,27 +3108,11 @@
 
         var fileInput = document.getElementById("fileInput");
         fileInput.addEventListener("change", function () {
-          addImageFiles(fileInput.files, "suprema");
+          addImageFiles(fileInput.files);
           fileInput.value = "";
         });
         document.getElementById("dropzone").addEventListener("keydown", function (ev) {
           if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fileInput.click(); }
-        });
-        var fileInputIgnition = document.getElementById("fileInputIgnition");
-        fileInputIgnition.addEventListener("change", function () {
-          addImageFiles(fileInputIgnition.files, "ignition");
-          fileInputIgnition.value = "";
-        });
-        document.getElementById("dropzoneIgnition").addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fileInputIgnition.click(); }
-        });
-        var fileInputCoin = document.getElementById("fileInputCoin");
-        fileInputCoin.addEventListener("change", function () {
-          addImageFiles(fileInputCoin.files, "coinpoker");
-          fileInputCoin.value = "";
-        });
-        document.getElementById("dropzoneCoin").addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fileInputCoin.click(); }
         });
 
         /* ================= manual / toolbar ================= */
@@ -4168,473 +3149,28 @@
           else toast("Alarme criado e enviado para a sala: " + alarm.name + " — toca às " + fmtClockShort(alarm.triggerAt) + ".");
         });
 
-        /* ================= aba Ignition: confirmar o MLR calculado =================
-           O print lê início + nível limite; a duração de cada nível é a
-           pergunta. MLR = início + nível limite × duração (sem contar
-           pausas — a fórmula fica à vista para conferir, e o tempo
-           restante continua editável no cartão depois de criar). */
-        function ignEl(id) { return document.getElementById(id); }
-        function fmtDateTimeLocal(ts) {
-          var d = new Date(ts);
-          return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
-                 "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
-        }
-        // O horário final do MLR é editável: a fórmula (início do nível
-        // limite + breaks às :55) preenche o campo, mas um ajuste manual
-        // fica valendo até início/nível/duração mudarem (aí recalcula).
-        var ignMlrManual = false;
-        function readIgnitionForm() {
-          var startRaw = ignEl("ignStart").value;
-          var startAt = startRaw ? new Date(startRaw).getTime() : null;
-          var level = parseInt(ignEl("ignLevel").value, 10);
-          var levelMin = parseInt(ignEl("ignLevelMin").value, 10);
-          var validStart = isFinite(startAt) ? startAt : null;
-          var validLevel = level >= 1 && level <= 60 ? level : null;
-          var validLevelMin = levelMin >= 1 && levelMin <= 120 ? levelMin : null;
-          var calc = ignitionMlrCalc(validStart, validLevel, validLevelMin);
-          var computedMlrAt = calc ? calc.mlrAt : null;
-          var finalRaw = ignEl("ignMlrAt").value;
-          var finalAt = finalRaw ? new Date(finalRaw).getTime() : null;
-          var validFinal = isFinite(finalAt) ? finalAt : null;
-          return {
-            name: ignEl("ignName").value.trim(),
-            buyInRaw: ignEl("ignBuyIn").value.trim(),
-            gtdRaw: ignEl("ignGtd").value.trim(),
-            startAt: validStart, level: validLevel, levelMin: validLevelMin,
-            breaks: calc ? calc.breaks : 0,
-            computedMlrAt: computedMlrAt,
-            mlrAt: ignMlrManual && validFinal ? validFinal
-              : computedMlrAt || validFinal,
-            mlrManual: !!(ignMlrManual && validFinal &&
-                          (!computedMlrAt || Math.abs(validFinal - computedMlrAt) >= 60000))
-          };
-        }
-        var ignPreviewHtml = null;
-        function updateIgnitionPreview() {
-          var preview = ignEl("ignPreview");
-          if (!preview) return;
-          var f = readIgnitionForm();
-          var missing = [];
-          if (!f.startAt) missing.push("o início do torneio");
-          if (!f.level) missing.push("o nível limite do late register");
-          if (!f.levelMin) missing.push("a duração de cada nível");
-          // Sem ajuste manual, o campo do horário final acompanha a fórmula.
-          if (!ignMlrManual && f.computedMlrAt) {
-            var wanted = fmtDateTimeLocal(f.computedMlrAt);
-            if (ignEl("ignMlrAt").value !== wanted) ignEl("ignMlrAt").value = wanted;
-          }
-          var html, warn = false;
-          if (f.mlrAt) {
-            var diff = f.mlrAt - Date.now();
-            var formula = f.computedMlrAt
-              ? ignitionFormulaText(f.startAt, f.level, f.levelMin, f.breaks)
-              : null;
-            var detail = f.mlrManual
-              ? "ajustado na mão" + (formula
-                  ? " — a fórmula daria " + fmtClockShort(f.computedMlrAt) + " (" + formula + ")"
-                  : "")
-              : formula
-                ? formula + " — ajuste o horário final se precisar"
-                : "horário informado na mão";
-            if (diff > 0) {
-              html = "MLR: <b>" + fmtClockShort(f.mlrAt) + "</b> (em " +
-                     fmtDur(diff) + ") — " + detail + ". Confira antes de confirmar.";
-            } else {
-              warn = true;
-              html = "MLR: <b>" + fmtClockShort(f.mlrAt) + "</b> — esse horário já passou (há " +
-                     fmtDur(-diff) + "). " + detail +
-                     ". Confira início, nível, duração e o horário final.";
-            }
-          } else {
-            html = "Para calcular o MLR, falta " + missing.join(", ") +
-                   " — ou informe o horário final do MLR na mão.";
-          }
-          if (html !== ignPreviewHtml) {
-            ignPreviewHtml = html;
-            preview.innerHTML = html;
-            preview.classList.toggle("warn", warn);
-          }
-          ignEl("ignConfirmBtn").disabled = !f.mlrAt;
-          Array.prototype.forEach.call(
-            document.querySelectorAll("#ignLevelChips [data-level-min]"),
-            function (btn) {
-              btn.classList.toggle("on", +btn.getAttribute("data-level-min") === f.levelMin);
-            });
-        }
-        function updateIgnitionPendingBanner() {
-          var banner = ignEl("ignPending");
-          var discard = ignEl("ignDiscardBtn");
-          if (!banner) return;
-          if (ignitionPending.length) {
-            var info = ignitionPending[0];
-            banner.textContent = "Print lido" +
-              (ignitionPending.length > 1
-                ? " (1 de " + ignitionPending.length + " aguardando confirmação)"
-                : "") +
-              (info.name ? ": " + info.name : "") +
-              " — confira os campos e responda quanto dura cada nível.";
-            banner.classList.add("show");
-            discard.hidden = false;
-          } else {
-            banner.textContent = "";
-            banner.classList.remove("show");
-            discard.hidden = true;
-          }
-        }
-        function fillIgnitionForm(info) {
-          ignEl("ignName").value = info.name || "";
-          ignEl("ignBuyIn").value = info.buyIn ? info.buyIn.label : "";
-          ignEl("ignGtd").value = info.gtd ? info.gtd.label : "";
-          ignEl("ignStart").value = info.startAt ? fmtDateTimeLocal(info.startAt) : "";
-          ignEl("ignLevel").value = info.level || "";
-          // A duração do nível é a pergunta: vem sempre em branco, e o
-          // horário final só aparece depois da resposta (ou na mão).
-          ignEl("ignLevelMin").value = "";
-          ignEl("ignMlrAt").value = "";
-          ignMlrManual = false;
-          ignEl("ignError").textContent = "";
-          updateIgnitionPendingBanner();
-          updateIgnitionPreview();
-          if (activeTab === "ignition") {
-            setTimeout(function () { ignEl("ignLevelMin").focus(); }, 60);
-          }
-        }
-        function clearIgnitionForm() {
-          ["ignName", "ignBuyIn", "ignGtd", "ignStart", "ignLevel", "ignLevelMin", "ignMlrAt"]
-            .forEach(function (id) { ignEl(id).value = ""; });
-          ignMlrManual = false;
-          ignEl("ignError").textContent = "";
-          updateIgnitionPendingBanner();
-          updateIgnitionPreview();
-        }
-        function advanceIgnitionPending() {
-          ignitionPending.shift();
-          if (ignitionPending.length) fillIgnitionForm(ignitionPending[0]);
-          else clearIgnitionForm();
-        }
-        ["ignName", "ignBuyIn", "ignGtd"].forEach(function (id) {
-          ignEl(id).addEventListener("input", updateIgnitionPreview);
-          ignEl(id).addEventListener("change", updateIgnitionPreview);
-        });
-        // Mexer na fórmula recalcula o horário final (descarta o ajuste
-        // manual anterior); mexer no horário final é o ajuste manual.
-        ["ignStart", "ignLevel", "ignLevelMin"].forEach(function (id) {
-          function onFormulaInput() { ignMlrManual = false; updateIgnitionPreview(); }
-          ignEl(id).addEventListener("input", onFormulaInput);
-          ignEl(id).addEventListener("change", onFormulaInput);
-        });
-        function onFinalInput() { ignMlrManual = true; updateIgnitionPreview(); }
-        ignEl("ignMlrAt").addEventListener("input", onFinalInput);
-        ignEl("ignMlrAt").addEventListener("change", onFinalInput);
-        Array.prototype.forEach.call(
-          document.querySelectorAll("#ignLevelChips [data-level-min]"),
-          function (btn) {
-            btn.addEventListener("click", function () {
-              ignEl("ignLevelMin").value = btn.getAttribute("data-level-min");
-              ignMlrManual = false;
-              ignEl("ignError").textContent = "";
-              updateIgnitionPreview();
-            });
-          });
-        ignEl("ignDiscardBtn").addEventListener("click", function () {
-          var info = ignitionPending[0];
-          advanceIgnitionPending();
-          toast("Print da Ignition descartado" + (info && info.name ? ": " + info.name : "") + ".");
-        });
-        ignEl("ignitionForm").addEventListener("submit", function (ev) {
-          ev.preventDefault();
-          ensureAudio();
-          var f = readIgnitionForm();
-          var err = ignEl("ignError");
-          if (!f.name) {
-            err.textContent = "Digite o nome do torneio — é ele que aparece no cartão para Felipe e Tiago.";
-            ignEl("ignName").focus();
-            return;
-          }
-          if (!f.mlrAt) {
-            err.textContent = "Confira início, nível limite e duração de cada nível para calcular o MLR — ou informe o horário final na mão.";
-            return;
-          }
-          var buyIn = null;
-          if (f.buyInRaw) {
-            var bv = parseBuyInNumber(f.buyInRaw.replace(/^\$\s*/, ""));
-            if (bv == null) {
-              err.textContent = "Buy-in não entendido — digite só o total em dólar, ex.: 10 ou 10,50.";
-              ignEl("ignBuyIn").focus();
-              return;
-            }
-            buyIn = { value: bv, label: formatBuyIn(bv) };
-          }
-          var gtdLabel = null;
-          if (f.gtdRaw) {
-            gtdLabel = parseGtdLabel(f.gtdRaw);
-            if (!gtdLabel) {
-              err.textContent = "Garantido não entendido — digite ex.: 1k, 10k ou 1000.";
-              ignEl("ignGtd").focus();
-              return;
-            }
-          }
-          err.textContent = "";
-          var alarm = addAlarm({
-            name: formatTournamentTitle(f.name, buyIn),
-            nameFromOcr: true,
-            buyIn: buyIn ? buyIn.label : null,
-            gtd: gtdLabel,
-            kind: "mlr", site: "ignition",
-            ignStartAt: f.startAt, ignLevel: f.level, ignLevelMin: f.levelMin,
-            ignMlrManual: f.mlrManual,
-            targetAt: f.mlrAt, capturedAt: Date.now()
-          });
-          var formula = f.computedMlrAt
-            ? ignitionFormulaText(f.startAt, f.level, f.levelMin, f.breaks) +
-              (f.mlrManual ? ", ajustado na mão para " + fmtClockShort(f.mlrAt) : "")
-            : "horário final informado na mão: " + fmtClockShort(f.mlrAt);
-          if (alarm.status === "ringing") {
-            toast("Alarme da Ignition criado: " + alarm.name +
-                  " — o MLR calculado (" + formula + ") já chegou, tocando agora!");
-          } else if (alarm.status === "expired") {
-            toast("Alarme da Ignition criado: " + alarm.name +
-                  " — mas o MLR calculado (" + formula + ") já passou.");
-          } else {
-            toast("Alarme da Ignition criado para Felipe e Tiago: " + alarm.name +
-                  " — MLR às " + fmtClockShort(f.mlrAt) + " (" + formula + ").");
-          }
-          setIgnitionStatus("Alarme criado — cole outro print da Ignition quando quiser.", false);
-          if (ignitionPending.length) advanceIgnitionPending();
-          else clearIgnitionForm();
-        });
-        updateIgnitionPreview();
-
-        /* ================= aba CoinPoker: confirmar o alarme =================
-           Fechamento = momento da colagem + tempo restante do registro
-           tardio; alarme = fechamento − 5 min. Se o alarme cair no
-           passado (faltam 5 min ou menos), ele toca na hora ao
-           confirmar — nunca fica agendado no passado em silêncio.
-           Fechamento e horário do alarme são editáveis; mexer no tempo
-           restante recalcula os dois, mexer no alarme é ajuste manual. */
-        var COIN_WARN_MS = 5 * 60 * 1000;
-        var coinAlarmManual = false;
-        function coinEl(id) { return document.getElementById(id); }
-        function readCoinForm() {
-          var closeRaw = coinEl("coinCloseAt").value;
-          var closeAt = closeRaw ? new Date(closeRaw).getTime() : null;
-          var alarmRaw = coinEl("coinAlarmAt").value;
-          var alarmAt = alarmRaw ? new Date(alarmRaw).getTime() : null;
-          var validClose = isFinite(closeAt) ? closeAt : null;
-          var validAlarm = isFinite(alarmAt) ? alarmAt : null;
-          var computedAlarmAt = validClose ? validClose - COIN_WARN_MS : null;
-          return {
-            name: coinEl("coinName").value.trim(),
-            buyInRaw: coinEl("coinBuyIn").value.trim(),
-            gtdRaw: coinEl("coinGtd").value.trim(),
-            remainingRaw: coinEl("coinRemaining").value.trim(),
-            closeAt: validClose,
-            computedAlarmAt: computedAlarmAt,
-            alarmAt: coinAlarmManual && validAlarm ? validAlarm
-              : computedAlarmAt || validAlarm,
-            alarmManual: !!(coinAlarmManual && validAlarm &&
-                            (!computedAlarmAt || Math.abs(validAlarm - computedAlarmAt) >= 60000))
-          };
-        }
-        var coinPreviewHtml = null;
-        function updateCoinPreview() {
-          var preview = coinEl("coinPreview");
-          if (!preview) return;
-          var f = readCoinForm();
-          if (!coinAlarmManual && f.computedAlarmAt) {
-            var wanted = fmtDateTimeLocal(f.computedAlarmAt);
-            if (coinEl("coinAlarmAt").value !== wanted) coinEl("coinAlarmAt").value = wanted;
-          }
-          var html, warn = false, now = Date.now();
-          if (f.closeAt && f.alarmAt) {
-            var closeDiff = f.closeAt - now;
-            var alarmDiff = f.alarmAt - now;
-            if (closeDiff <= 0) {
-              warn = true;
-              html = "O registro tardio fecha às <b>" + fmtClockShort(f.closeAt) +
-                     "</b> — esse horário já passou (há " + fmtDur(-closeDiff) +
-                     "). Confira o tempo restante.";
-            } else if (alarmDiff <= 0) {
-              warn = true;
-              html = "Fecha às <b>" + fmtClockShort(f.closeAt) + "</b> (em " +
-                     fmtDur(closeDiff) + ") — já está dentro da janela dos 5 min: " +
-                     "ao confirmar, o alarme <b>toca na hora</b>.";
-            } else {
-              html = "Fecha às <b>" + fmtClockShort(f.closeAt) + "</b> (em " +
-                     fmtDur(closeDiff) + ") · alarme às <b>" + fmtClockShort(f.alarmAt) +
-                     "</b> (em " + fmtDur(alarmDiff) + ")" +
-                     (f.alarmManual ? " — horário do alarme ajustado na mão." : ", 5 min antes.");
-            }
-          } else if (f.alarmAt) {
-            html = "Alarme às <b>" + fmtClockShort(f.alarmAt) + "</b> — informe também o " +
-                   "tempo restante ou o fechamento para conferir a janela dos 5 min.";
-          } else {
-            html = "Informe o tempo restante do registro tardio para calcular o " +
-                   "fechamento e o alarme 5 min antes.";
-          }
-          if (html !== coinPreviewHtml) {
-            coinPreviewHtml = html;
-            preview.innerHTML = html;
-            preview.classList.toggle("warn", warn);
-          }
-          coinEl("coinConfirmBtn").disabled = !(f.closeAt && f.alarmAt);
-        }
-        function updateCoinPendingBanner() {
-          var banner = coinEl("coinPending");
-          var discard = coinEl("coinDiscardBtn");
-          if (!banner) return;
-          if (coinPending.length) {
-            var info = coinPending[0];
-            banner.textContent = "Print lido" +
-              (coinPending.length > 1
-                ? " (1 de " + coinPending.length + " aguardando confirmação)"
-                : "") +
-              (info.name ? ": " + info.name : "") +
-              " — confira nome, buy-in, prêmio e o tempo do registro tardio.";
-            banner.classList.add("show");
-            discard.hidden = false;
-          } else {
-            banner.textContent = "";
-            banner.classList.remove("show");
-            discard.hidden = true;
-          }
-        }
-        function fillCoinForm(info) {
-          coinEl("coinName").value = info.name || "";
-          coinEl("coinBuyIn").value = info.buyIn ? info.buyIn.label : "";
-          coinEl("coinGtd").value = info.gtd ? info.gtd.label : "";
-          coinAlarmManual = false;
-          if (info.remainingSec != null) {
-            var closeAt = (info.capturedAt || Date.now()) + info.remainingSec * 1000;
-            coinEl("coinRemaining").value = info.remainingSec % 60 === 0
-              ? Math.round(info.remainingSec / 60) + "m"
-              : fmtDur(info.remainingSec * 1000);
-            coinEl("coinCloseAt").value = fmtDateTimeLocal(closeAt);
-            coinEl("coinAlarmAt").value = fmtDateTimeLocal(closeAt - COIN_WARN_MS);
-          } else {
-            coinEl("coinRemaining").value = "";
-            coinEl("coinCloseAt").value = "";
-            coinEl("coinAlarmAt").value = "";
-          }
-          coinEl("coinError").textContent = "";
-          updateCoinPendingBanner();
-          updateCoinPreview();
-          if (activeTab === "coinpoker") {
-            setTimeout(function () { coinEl("coinConfirmBtn").focus(); }, 60);
-          }
-        }
-        function clearCoinForm() {
-          ["coinName", "coinBuyIn", "coinGtd", "coinRemaining", "coinCloseAt", "coinAlarmAt"]
-            .forEach(function (id) { coinEl(id).value = ""; });
-          coinAlarmManual = false;
-          coinEl("coinError").textContent = "";
-          updateCoinPendingBanner();
-          updateCoinPreview();
-        }
-        function advanceCoinPending() {
-          coinPending.shift();
-          if (coinPending.length) fillCoinForm(coinPending[0]);
-          else clearCoinForm();
-        }
-        ["coinName", "coinBuyIn", "coinGtd"].forEach(function (id) {
-          coinEl(id).addEventListener("input", updateCoinPreview);
-          coinEl(id).addEventListener("change", updateCoinPreview);
-        });
-        // Tempo restante digitado agora: fechamento = agora + restante.
-        function onCoinRemainingInput() {
-          var sec = parseTypedDuration(coinEl("coinRemaining").value);
-          coinAlarmManual = false;
-          if (sec != null && sec > 0) {
-            coinEl("coinCloseAt").value = fmtDateTimeLocal(Date.now() + sec * 1000);
-          }
-          updateCoinPreview();
-        }
-        coinEl("coinRemaining").addEventListener("input", onCoinRemainingInput);
-        coinEl("coinRemaining").addEventListener("change", onCoinRemainingInput);
-        function onCoinCloseInput() { coinAlarmManual = false; updateCoinPreview(); }
-        coinEl("coinCloseAt").addEventListener("input", onCoinCloseInput);
-        coinEl("coinCloseAt").addEventListener("change", onCoinCloseInput);
-        function onCoinAlarmInput() { coinAlarmManual = true; updateCoinPreview(); }
-        coinEl("coinAlarmAt").addEventListener("input", onCoinAlarmInput);
-        coinEl("coinAlarmAt").addEventListener("change", onCoinAlarmInput);
-        coinEl("coinDiscardBtn").addEventListener("click", function () {
-          var info = coinPending[0];
-          advanceCoinPending();
-          toast("Print da CoinPoker descartado" + (info && info.name ? ": " + info.name : "") + ".");
-        });
-        coinEl("coinForm").addEventListener("submit", function (ev) {
-          ev.preventDefault();
-          ensureAudio();
-          var f = readCoinForm();
-          var err = coinEl("coinError");
-          if (!f.name) {
-            err.textContent = "Digite o nome do torneio — é ele que aparece no cartão para Felipe e Tiago.";
-            coinEl("coinName").focus();
-            return;
-          }
-          if (!f.closeAt || !f.alarmAt) {
-            err.textContent = "Informe o tempo restante do registro tardio (ou o fechamento) para calcular o alarme 5 min antes.";
-            coinEl("coinRemaining").focus();
-            return;
-          }
-          var buyIn = null;
-          if (f.buyInRaw) {
-            var bv = parseBuyInNumber(f.buyInRaw.replace(/^[₮$]\s*/, ""));
-            if (bv == null) {
-              err.textContent = "Buy-in não entendido — digite só o valor, ex.: 11 ou 11,50.";
-              coinEl("coinBuyIn").focus();
-              return;
-            }
-            buyIn = { value: bv, label: formatBuyIn(bv) };
-          }
-          var gtdLabel = null;
-          if (f.gtdRaw) {
-            gtdLabel = parseGtdLabel(f.gtdRaw);
-            if (!gtdLabel) {
-              err.textContent = "Garantido/prêmio não entendido — digite ex.: 11,3k, 10k ou 11330.";
-              coinEl("coinGtd").focus();
-              return;
-            }
-          }
-          err.textContent = "";
-          // targetAt é o fechamento; o tipo "coin" avisa 5 min antes.
-          // Se o horário do alarme foi ajustado na mão, o fechamento
-          // acompanha (alarme + 5 min) para a contagem fechar certa.
-          var closeAt = f.alarmManual ? f.alarmAt + COIN_WARN_MS : f.closeAt;
-          var alarm = addAlarm({
-            name: formatTournamentTitle(f.name, buyIn),
-            nameFromOcr: true,
-            buyIn: buyIn ? buyIn.label : null,
-            gtd: gtdLabel,
-            kind: "coin", site: "coinpoker",
-            targetAt: closeAt, capturedAt: Date.now()
-          });
-          if (alarm.status === "ringing") {
-            toast("Alarme da CoinPoker criado: " + alarm.name +
-                  " — já está dentro da janela dos 5 min (fecha às " +
-                  fmtClockShort(closeAt) + "), tocando agora!");
-          } else if (alarm.status === "expired") {
-            toast("Alarme da CoinPoker criado: " + alarm.name +
-                  " — mas o registro tardio já fechou às " + fmtClockShort(closeAt) + ".");
-          } else {
-            toast("Alarme da CoinPoker criado para Felipe e Tiago: " + alarm.name +
-                  " — avisa às " + fmtClockShort(alarm.triggerAt) +
-                  ", 5 min antes de fechar (" + fmtClockShort(closeAt) + ").");
-          }
-          setCoinStatus("Alarme criado — cole outro print da CoinPoker quando quiser.", false);
-          if (coinPending.length) advanceCoinPending();
-          else clearCoinForm();
-        });
-        updateCoinPreview();
-
         document.getElementById("soundBtn").addEventListener("click", function () {
-          if (ensureAudio()) { ringPattern(); toast("Som ativado. É esse o toque do alarme — toca mesmo em outra aba."); }
+          if (ensureAudio()) { ringPattern(); toast("Som ativado. É esse o toque do alarme."); }
           else toast("Este navegador não liberou o som. Tente clicar de novo.");
         });
         document.getElementById("testBtn").addEventListener("click", function () {
           ensureAudio();
           ringPattern();
         });
+        var notifyBtn = document.getElementById("notifyBtn");
+        function updateNotifyBtn() {
+          if (!("Notification" in window)) { notifyBtn.textContent = "Notificação não suportada aqui"; notifyBtn.disabled = true; return; }
+          if (Notification.permission === "granted") { notifyBtn.textContent = "✓ Notificação permitida"; notifyBtn.disabled = true; }
+          else if (Notification.permission === "denied") { notifyBtn.textContent = "Notificação bloqueada no navegador"; notifyBtn.disabled = true; }
+        }
+        notifyBtn.addEventListener("click", function () {
+          if (!("Notification" in window)) return;
+          Notification.requestPermission().then(function () {
+            updateNotifyBtn();
+            if (Notification.permission === "granted") toast("Notificação permitida — você também será avisado fora da aba.");
+          });
+        });
+        updateNotifyBtn();
         updateSoundStatus();
 
         document.getElementById("lightbox").addEventListener("click", function () {
@@ -4644,18 +3180,12 @@
           if (ev.key === "Escape") document.getElementById("lightbox").classList.remove("open");
         });
 
-        /* ================= silenciar/adiar pelo cartão do topo ================= */
-        document.getElementById("nextSilenceBtn").addEventListener("click", function () {
-          var a = ringingId != null ? findAlarm(ringingId) : null;
-          if (a) silenceAlarm(a);
-        });
+        /* ================= adiar pelo cartão do topo ================= */
         document.getElementById("nextDoneBtn").addEventListener("click", function () {
           var a = ringingId != null ? findAlarm(ringingId) : null;
           if (a) {
             a.localDone = true; a.status = "done"; render(); syncRinging();
-            toast(!isSuprema(a)
-              ? "Marcado como feito só para você. Para os outros ele continua."
-              : "Marcado como feito só para você — valor em já registrado, total mantido. Para os outros ele continua.");
+            toast("Marcado como feito só para você — valor em já registrado, total mantido. Para os outros ele continua.");
           }
         });
         Array.prototype.forEach.call(document.querySelectorAll("[data-next-snooze]"), function (btn) {
@@ -4675,7 +3205,7 @@
            compartilhada com título nome+buy-in, garantido, horário-alvo,
            tipo bem visível e cor/nome de quem selecionou. Desmarcar é
            individual (sai só da lista de quem desmarcou), como remover;
-           adiar 1/3/5/10 e silenciar também continuam individuais. */
+           adiar 1/3/5 também continua individual. */
         var GRADE_API = "https://api.pokerbyte.com.br/mtt/list/106/all/";
         var gradeTournaments = [];
         // Contas escolhidas na grade antes de marcar o torneio: entram no
@@ -5063,31 +3593,14 @@
           activeTab = name;
           document.getElementById("tabGrade").hidden = name !== "grade";
           document.getElementById("tabAlarms").hidden = name !== "alarms";
-          document.getElementById("tabIgnition").hidden = name !== "ignition";
-          document.getElementById("tabCoin").hidden = name !== "coinpoker";
           var btnGrade = document.getElementById("tabBtnGrade");
           var btnAlarms = document.getElementById("tabBtnAlarms");
-          var btnIgnition = document.getElementById("tabBtnIgnition");
-          var btnCoin = document.getElementById("tabBtnCoin");
           btnGrade.classList.toggle("active", name === "grade");
           btnAlarms.classList.toggle("active", name === "alarms");
-          btnIgnition.classList.toggle("active", name === "ignition");
-          btnCoin.classList.toggle("active", name === "coinpoker");
           btnGrade.setAttribute("aria-selected", name === "grade" ? "true" : "false");
           btnAlarms.setAttribute("aria-selected", name === "alarms" ? "true" : "false");
-          btnIgnition.setAttribute("aria-selected", name === "ignition" ? "true" : "false");
-          btnCoin.setAttribute("aria-selected", name === "coinpoker" ? "true" : "false");
-          // Colar/arrastar print vale para a casa da aba aberta.
-          var overlay = document.querySelector(".drag-overlay");
-          if (overlay) overlay.textContent = name === "ignition"
-            ? "Solte os prints da Ignition — um alarme para cada um"
-            : name === "coinpoker"
-              ? "Solte os prints da CoinPoker — um alarme para cada um"
-              : "Solte os prints — um alarme para cada um";
           if (name === "grade" && !gradeLoadedAt && !gradeLoading) loadGrade();
           if (name === "grade") renderGrade();
-          if (name === "ignition") updateIgnitionPreview();
-          if (name === "coinpoker") updateCoinPreview();
         }
         Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (btn) {
           btn.addEventListener("click", function () { switchTab(btn.getAttribute("data-tab")); });
@@ -5144,11 +3657,8 @@
            Os três navegadores trocam mensagens ao vivo num tópico com código
            difícil de adivinhar. Nada é retido no servidor: quem entra depois
            recebe a lista de quem já está na sala; se todos fecharem, some.
-           Adicionar/editar sincroniza com a audiência do alarme: Suprema
-           para os três, Ignition e CoinPoker só Felipe e Tiago (Rafael
-           descarta na chegada e nem guarda o cartão). Remover é
-           individual (sai só da lista de quem removeu), assim como
-           adiar, silenciar e "já entrei". */
+           Adicionar/editar sincroniza para todos; remover é individual (sai
+           só da lista de quem removeu), assim como adiar e "já entrei". */
         function touchAlarm(a) {
           a.version = (a.version || 1) + 1;
           a.updatedAt = Date.now();
@@ -5159,12 +3669,7 @@
             buyIn: a.buyIn || null, gtd: a.gtd || null,
             accounts: accountsOf(a),
             needsBuyIn: !!a.needsBuyIn, needsGtd: !!a.needsGtd,
-            kind: alarmKind(a), site: alarmSite(a),
-            ignStartAt: a.ignStartAt || null,
-            ignLevel: a.ignLevel || null,
-            ignLevelMin: a.ignLevelMin || null,
-            ignMlrManual: !!a.ignMlrManual,
-            gradeKey: a.gradeKey || null,
+            kind: alarmKind(a), gradeKey: a.gradeKey || null,
             owner: a.owner, capturedAt: a.capturedAt,
             closeAt: a.closeAt, sharedStatus: a.sharedStatus,
             candidates: (a.candidates || []).slice(0, 4).map(function (c) {
@@ -5174,9 +3679,6 @@
           };
         }
         function publishUpsert(a) {
-          // Suprema vai para os três; Ignition e CoinPoker vão para a
-          // sala mas só Felipe e Tiago aceitam/mostram (ver canSeeAlarm
-          // e o filtro na chegada) — Rafael não vê nem ouve esses.
           broadcast({ type: "upsert", by: currentUser ? currentUser.id : null, alarm: serializeAlarm(a) });
         }
         function broadcast(msg) {
@@ -5227,29 +3729,9 @@
           return true;
         }
 
-        // Campos do cálculo da Ignition vindos da sala, com limites sãos.
-        function sanitizeIgnFields(rec) {
-          function num(v, min, max) {
-            return isFinite(v) && v >= min && v <= max ? v : null;
-          }
-          return {
-            site: rec.site === "ignition" || rec.site === "coinpoker" ? rec.site : "suprema",
-            ignStartAt: num(rec.ignStartAt, Date.now() - 48 * 3600 * 1000, Date.now() + 48 * 3600 * 1000),
-            ignLevel: num(rec.ignLevel, 1, 60),
-            ignLevelMin: num(rec.ignLevelMin, 1, 120),
-            ignMlrManual: !!rec.ignMlrManual
-          };
-        }
-
         // Aplica um torneio vindo da sala. Retorna "new", "changed" ou null.
         function applyRemoteAlarm(rec, byUser, silent) {
           if (!validRecord(rec)) return null;
-          // Ignition/CoinPoker são só para Felipe e Tiago: para Rafael
-          // o cartão nem é guardado — não aparece, não toca, não conta.
-          if ((rec.site === "ignition" || rec.site === "coinpoker") &&
-              currentUser && ["felipe", "tiago"].indexOf(currentUser.id) === -1) {
-            return null;
-          }
           var existing = findAlarm(rec.id);
           if (!existing) {
             var alarm = {
@@ -5273,26 +3755,19 @@
               remainingSec: null,
               candidates: sanitizeCandidates(rec.candidates),
               ocrText: "", progress: 0, editing: false, rangAt: null,
-              snoozeCount: 0, localDone: false, localSilenced: false,
+              snoozeCount: 0, localDone: false,
               // Se o usuário atual já removeu este cartão só para si (ex.:
               // em outra aba), ele entra guardado para a sala, mas oculto.
               localRemoved: !!localRemovedIds[rec.id],
               version: rec.version || 1, updatedAt: rec.updatedAt || Date.now()
             };
-            var ignNew = sanitizeIgnFields(rec);
-            alarm.site = ignNew.site;
-            alarm.ignStartAt = ignNew.ignStartAt;
-            alarm.ignLevel = ignNew.ignLevel;
-            alarm.ignLevelMin = ignNew.ignLevelMin;
-            alarm.ignMlrManual = ignNew.ignMlrManual;
             alarms.push(alarm);
             refreshStatus(alarm);
             if (alarm.localRemoved) return null;
-            if (alarm.status === "ringing") { alarm.rangAt = Date.now(); }
+            if (alarm.status === "ringing") { alarm.rangAt = Date.now(); notify(alarm); }
             if (!silent) {
               if (alarm.sharedStatus === "ready" && alarm.closeAt) {
-                toast(ownerName(alarm.owner) + " adicionou " +
-                      (!isSuprema(alarm) ? "na " + siteLabel(alarm) + " " : "") + alarm.name +
+                toast(ownerName(alarm.owner) + " adicionou " + alarm.name +
                       (alarm.status === "ringing"
                         ? " — alarme tocando agora!"
                         : " — alarme às " + fmtClockShort(alarm.triggerAt) + "."));
@@ -5309,6 +3784,7 @@
           var kindChanged = ("kind" in rec) &&
             (ALARM_KINDS[rec.kind] ? rec.kind : "late") !== alarmKind(existing);
           var nameChanged = String(rec.name) !== existing.name;
+          var wasRinging = existing.status === "ringing";
           existing.name = String(rec.name).slice(0, 120);
           existing.nameFromOcr = typeof rec.nameFromOcr === "boolean" ? rec.nameFromOcr
             : !/^Torneio do /.test(rec.name) && !/^Lendo print/.test(rec.name);
@@ -5319,14 +3795,6 @@
           if ("needsBuyIn" in rec) existing.needsBuyIn = !!rec.needsBuyIn;
           if ("needsGtd" in rec) existing.needsGtd = !!rec.needsGtd;
           if ("kind" in rec) existing.kind = ALARM_KINDS[rec.kind] ? rec.kind : "late";
-          if ("site" in rec || "ignStartAt" in rec) {
-            var ignUpd = sanitizeIgnFields(rec);
-            existing.site = ignUpd.site;
-            existing.ignStartAt = ignUpd.ignStartAt;
-            existing.ignLevel = ignUpd.ignLevel;
-            existing.ignLevelMin = ignUpd.ignLevelMin;
-            existing.ignMlrManual = ignUpd.ignMlrManual;
-          }
           if ("gradeKey" in rec) existing.gradeKey = typeof rec.gradeKey === "string" ? rec.gradeKey.slice(0, 40) : null;
           existing.capturedAt = rec.capturedAt || existing.capturedAt;
           existing.closeAt = rec.closeAt || null;
@@ -5336,24 +3804,22 @@
           existing.updatedAt = rec.updatedAt || Date.now();
           if (localRemovedIds[existing.id]) existing.localRemoved = true;
           if (closeChanged) {
-            // Horário novo vale para todos: zera adiar/feito/silenciado locais
+            // Horário novo vale para todos: zera adiar/feito locais
             existing.triggerAt = existing.closeAt ? existing.closeAt - warnMsFor(existing) : null;
             existing.snoozeCount = 0;
             existing.localDone = false;
-            existing.localSilenced = false;
             existing.rangAt = null;
           } else if (kindChanged && existing.closeAt) {
             // Tipo novo (ex.: Early -> MLR) muda o horário do toque
             existing.triggerAt = existing.closeAt - warnMsFor(existing);
             existing.snoozeCount = 0;
-            existing.localSilenced = false;
           }
           refreshStatus(existing);
           if (kindChanged && !closeChanged && existing.status === "active") existing.rangAt = null;
           // Editar um torneio que você removeu só para si não o traz de
           // volta: ele só reaparece se for adicionado de novo.
           if (existing.localRemoved) return null;
-          if (existing.status === "ringing") { existing.rangAt = Date.now(); }
+          if (existing.status === "ringing" && !wasRinging) { existing.rangAt = Date.now(); notify(existing); }
           if (!silent && closeChanged && byUser && (!currentUser || byUser !== currentUser.id) && existing.closeAt) {
             toast(ownerName(byUser) + " ajustou " + existing.name +
                   " — fecha às " + fmtClockShort(existing.closeAt) + ".");
@@ -5578,9 +4044,6 @@
           main.removeAttribute("aria-hidden");
           main.removeAttribute("inert");
           document.getElementById("gatePassword").value = "";
-          // O gesto de entrar já arma o som: não precisa lembrar de
-          // clicar em "Ativar som" depois de recarregar a página.
-          ensureAudio();
           render();
           updatePresence();
           connectRoom();
